@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef4ff" />
+  <meta name="description" content="VaultLock — a private offline vault for notes, secrets and media." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/vaultlock.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/vaultlock.svg" />
+  <title>VaultLock — Light Liquid Glass Offline Vault</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & DAYLIGHT iOS 26 LIQUID GLASS SYSTEM (ZERO DEPENDENCIES)
+       ========================================================================== */
+    :root {
+      --font-sf: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
+      /* Light Liquid Glass Material Tokens */
+      --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.48) 55%, rgba(255, 255, 255, 0.62) 100%);
+      --glass-bg-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.58) 100%);
+      --glass-bg-sheet: linear-gradient(160deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 255, 0.84) 100%);
+      --glass-blur: blur(28px) saturate(210%) brightness(1.04);
+      --glass-border: rgba(255, 255, 255, 0.88);
+      --glass-rim:
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96),
+        inset 0 -1px 1px rgba(15, 23, 42, 0.04),
+        inset 1px 0 1px rgba(255, 255, 255, 0.72),
+        0 12px 32px rgba(15, 23, 42, 0.08);
+      --glass-rim-soft:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 1px rgba(15, 23, 42, 0.04),
+        0 8px 22px rgba(15, 23, 42, 0.07);
+
+      /* High-Contrast Dark Ink Typography */
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      /* Vibrant iOS Accents */
+      --accent-blue: #007aff;
+      --accent-indigo: #5856d6;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-danger: #ef4444;
+
+      /* Default Light Wallpaper: Daylight Pearl */
+      --bg-base: #f2f6fc;
+      --orb-1: #93c5fd;
+      --orb-2: #ddd6fe;
+      --orb-3: #fed7aa;
+      --orb-4: #bae6fd;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 4 Selectable Light Liquid Glass Wallpaper Presets */
+    body[data-theme="pearl"] {
+      --bg-base: #f2f6fc;
+      --orb-1: #93c5fd;
+      --orb-2: #ddd6fe;
+      --orb-3: #fed7aa;
+      --orb-4: #bae6fd;
+    }
+    body[data-theme="sky"] {
+      --bg-base: #eef7ff;
+      --orb-1: #7dd3fc;
+      --orb-2: #a5b4fc;
+      --orb-3: #67e8f9;
+      --orb-4: #c4b5fd;
+    }
+    body[data-theme="rose"] {
+      --bg-base: #fdf2f8;
+      --orb-1: #fbcfe8;
+      --orb-2: #fed7aa;
+      --orb-3: #e9d5ff;
+      --orb-4: #fecdd3;
+    }
+    body[data-theme="mint"] {
+      --bg-base: #f0fdf9;
+      --orb-1: #6ee7b7;
+      --orb-2: #a5f3fc;
+      --orb-3: #bbf7d0;
+      --orb-4: #bae6fd;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sf);
+      font-size: 15px;
+      line-height: 1.48;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.8s var(--smooth);
+    }
+
+    /* ==========================================================================
+       2. LIVING DAYLIGHT PASTEL AURORA MESH WALLPAPER
+       ========================================================================== */
+    .wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.9), transparent 65%);
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      opacity: 0.72;
+      transition: background 0.9s var(--smooth);
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 80vw; height: 80vw; max-width: 480px; max-height: 480px;
+      top: -16%; left: -16%;
+      background: radial-gradient(circle, var(--orb-1), transparent 72%);
+      animation: floatOrb1 16s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 84vw; height: 84vw; max-width: 520px; max-height: 520px;
+      top: 18%; right: -22%;
+      background: radial-gradient(circle, var(--orb-2), transparent 72%);
+      animation: floatOrb2 20s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 76vw; height: 76vw; max-width: 460px; max-height: 460px;
+      bottom: -16%; left: -10%;
+      background: radial-gradient(circle, var(--orb-3), transparent 72%);
+      animation: floatOrb3 18s ease-in-out infinite alternate;
+    }
+    .orb-4 {
+      width: 68vw; height: 68vw; max-width: 420px; max-height: 420px;
+      bottom: 14%; right: 6%;
+      background: radial-gradient(circle, var(--orb-4), transparent 74%);
+      opacity: 0.62;
+      animation: floatOrb4 22s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(16%, 14%) scale(1.14); }
+    }
+    @keyframes floatOrb2 {
+      0% { transform: translate(0, 0) scale(1.04); }
+      100% { transform: translate(-16%, 14%) scale(0.94); }
+    }
+    @keyframes floatOrb3 {
+      0% { transform: translate(0, 0) scale(0.96); }
+      100% { transform: translate(14%, -14%) scale(1.16); }
+    }
+    @keyframes floatOrb4 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-12%, -16%) scale(1.1); }
+    }
+
+    /* ==========================================================================
+       3. APP SHELL & LIGHT LIQUID GLASS PRIMITIVES
+       ========================================================================== */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 490px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 510px) {
+      #app {
+        border-left: 1px solid rgba(255, 255, 255, 0.85);
+        border-right: 1px solid rgba(255, 255, 255, 0.85);
+        box-shadow: 0 0 70px rgba(15, 23, 42, 0.08);
+      }
+    }
+
+    /* Utilities */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-1 { gap: 6px; }
+    .gap-2 { gap: 10px; }
+    .gap-3 { gap: 14px; }
+    .w-full { width: 100%; }
+    .text-center { text-align: center; }
+    .text-sm { font-size: 13.5px; }
+    .text-xs { font-size: 12px; }
+    .text-muted { color: var(--text-secondary); }
+    .font-mono { font-family: var(--font-mono); }
+    .mt-1 { margin-top: 4px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 12px; }
+    .mb-4 { margin-bottom: 16px; }
+
+    /* Authentic Light Liquid Glass Card with Pointer-Reactive Specular Glint */
+    .glass-card {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: var(--glass-rim);
+      overflow: hidden;
+      transition: transform 0.28s var(--spring), border-color 0.25s ease;
+    }
+
+    .glass-card::before,
+    .glass-pill::before,
+    .key-bubble::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        180px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.85),
+        rgba(147, 197, 253, 0.22) 38%,
+        transparent 72%
+      );
+      opacity: var(--glint-o, 0.45);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 0;
+    }
+    .glass-card > *, .glass-pill > *, .key-bubble > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Floating Light Glass Pill */
+    .glass-pill {
+      position: relative;
+      background: var(--glass-bg-strong);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 9999px;
+      box-shadow: var(--glass-rim);
+      overflow: hidden;
+    }
+
+    /* Inline SVG Optical Refraction Sheen */
+    .refract-sheen {
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      background: linear-gradient(120deg, rgba(255,255,255,0.65) 0%, rgba(56,189,248,0.12) 35%, rgba(168,85,247,0.1) 68%, rgba(255,255,255,0.6) 100%);
+      filter: url(#liquid-refract);
+      opacity: 0.55;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Light Liquid Glass Buttons */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.54));
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--glass-rim-soft);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.24s var(--spring), background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn:active { transform: scale(0.93); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0a84ff, #007aff);
+      border-color: rgba(255, 255, 255, 0.55);
+      color: #ffffff;
+      box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), 0 8px 22px rgba(0, 122, 255, 0.28);
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(255, 255, 255, 0.55);
+      color: #ffffff;
+      box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), 0 8px 22px rgba(16, 185, 129, 0.28);
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.14), rgba(239, 68, 68, 0.08));
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #dc2626;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 4px 12px rgba(239, 68, 68, 0.08);
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      min-height: 36px;
+      padding: 6px 10px;
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover { color: var(--text-primary); background: rgba(15, 23, 42, 0.05); }
+    .btn-icon { width: 40px; height: 40px; min-height: 40px; padding: 0; }
+
+    /* Light Glass Inputs */
+    .input, .textarea, .select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 16px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 15px;
+      padding: 12px 15px;
+      outline: none;
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.04), 0 1px 0 rgba(255, 255, 255, 0.9);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .input::placeholder, .textarea::placeholder { color: #94a3b8; }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent-blue);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.16), inset 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .textarea { min-height: 110px; resize: vertical; }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-wrap .input { padding-right: 46px; }
+    .input-action {
+      position: absolute; right: 6px;
+      background: transparent; border: none; color: var(--text-secondary);
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* iOS Liquid Toggle Switch */
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 10px 0;
+    }
+    .switch { position: relative; width: 52px; height: 30px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; cursor: pointer;
+      background: rgba(15, 23, 42, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: 9999px;
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.08);
+      transition: background 0.28s var(--smooth);
+    }
+    .slider::before {
+      content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+      transition: transform 0.34s var(--spring);
+    }
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, #34d399, #10b981);
+    }
+    .switch input:checked + .slider::before { transform: translateX(22px); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 9999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+      background: rgba(0, 122, 255, 0.1);
+      border: 1px solid rgba(0, 122, 255, 0.2);
+      color: var(--accent-blue);
+    }
+    .badge-emerald { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.28); color: #059669; }
+    .badge-amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.32); color: #d97706; }
+
+    /* Strength Meter */
+    .strength-track {
+      height: 6px; border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.08);
+      overflow: hidden; margin-top: 6px;
+    }
+    .strength-fill {
+      height: 100%; width: 0%; border-radius: 9999px;
+      transition: width 0.35s var(--spring), background 0.3s ease;
+    }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-11px); }
+      40% { transform: translateX(11px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+    .shake { animation: shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(28px) scale(0.98); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .slide-in { animation: slideInRight 0.36s var(--spring) both; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in { animation: popIn 0.32s var(--spring) both; }
+
+    /* ==========================================================================
+       4. STEP-BY-STEP SETUP WIZARD & SEQUENTIAL LOCK SCREEN
+       ========================================================================== */
+    .view-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: calc(16px + var(--safe-top)) 16px calc(28px + var(--safe-bottom));
+    }
+
+    .brand-hero { text-align: center; padding: 10px 0 18px; }
+    .brand-orb-icon {
+      width: 68px; height: 68px; margin: 0 auto 12px;
+      border-radius: 22px;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(145deg, rgba(255,255,255,0.92), rgba(255,255,255,0.55));
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid rgba(255,255,255,0.96);
+      box-shadow: var(--glass-rim);
+    }
+    .brand-hero h1 { font-size: 27px; font-weight: 800; letter-spacing: -0.03em; color: var(--text-primary); }
+
+    /* Floating Progress Pill with Animated Dot Indicators */
+    .stepper-pill {
+      padding: 11px 16px;
+      margin-bottom: 18px;
+    }
+    .stepper-dots {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .step-dot {
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.16);
+      transition: all 0.35s var(--spring);
+    }
+    .step-dot.done { background: var(--accent-emerald); width: 10px; }
+    .step-dot.current { background: var(--accent-blue); width: 22px; box-shadow: 0 0 10px rgba(0, 122, 255, 0.45); }
+
+    /* Gate Passed Green Checkmark Burst Overlay */
+    .gate-burst {
+      position: fixed; inset: 0; z-index: 80;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(242, 246, 252, 0.55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      pointer-events: none;
+      animation: popIn 0.22s var(--spring) both;
+    }
+    .gate-burst-circle {
+      width: 84px; height: 84px; border-radius: 50%;
+      background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(236,253,245,0.85));
+      border: 2px solid rgba(16, 185, 129, 0.5);
+      box-shadow: 0 16px 36px rgba(16, 185, 129, 0.25), inset 0 2px 2px #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* PIN Dots & Light Liquid Glass Bubble Keypad */
+    .pin-dots {
+      display: flex; justify-content: center; gap: 14px;
+      min-height: 24px; margin: 16px 0 24px;
+    }
+    .pin-dot {
+      width: 15px; height: 15px; border-radius: 50%;
+      border: 1.5px solid rgba(15, 23, 42, 0.25);
+      background: rgba(255, 255, 255, 0.65);
+      transition: all 0.24s var(--spring);
+    }
+    .pin-dot.filled {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 12px rgba(0, 122, 255, 0.45);
+      transform: scale(1.18);
+    }
+
+    .keypad {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 14px; max-width: 288px; margin: 0 auto;
+    }
+    .key-bubble {
+      position: relative;
+      width: 78px; height: 78px; margin: 0 auto;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.52));
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      color: var(--text-primary);
+      font-size: 27px; font-weight: 500;
+      box-shadow: var(--glass-rim-soft);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; user-select: none; overflow: hidden;
+      transition: transform 0.2s var(--spring), background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .key-bubble:active {
+      transform: scale(0.88);
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: inset 0 2px 2px #fff, 0 0 20px rgba(0, 122, 255, 0.22);
+    }
+    .key-bubble.key-action { font-size: 19px; color: var(--text-secondary); }
+    .key-bubble.key-submit {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(255, 255, 255, 0.65);
+      color: #ffffff;
+    }
+
+    /* Light-Theme iOS Calculator Disguise */
+    .calc-shell {
+      display: flex; flex-direction: column; flex: 1;
+      justify-content: flex-end; padding-bottom: 10px;
+    }
+    .calc-display {
+      padding: 22px 20px; text-align: right; margin-bottom: 16px;
+      min-height: 112px; display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .calc-expr { font-size: 15px; color: var(--text-muted); min-height: 22px; word-break: break-all; }
+    .calc-val { font-size: 42px; font-weight: 300; letter-spacing: -0.02em; color: var(--text-primary); word-break: break-all; }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .calc-btn {
+      height: 68px; border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.52));
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      color: var(--text-primary); font-size: 24px; font-weight: 500;
+      box-shadow: var(--glass-rim-soft);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; user-select: none;
+      transition: transform 0.2s var(--spring), background 0.15s ease;
+    }
+    .calc-btn:active { transform: scale(0.9); background: #ffffff; }
+    .calc-btn.op { background: linear-gradient(145deg, #fb923c, #f97316); border-color: rgba(255,255,255,0.65); color: #ffffff; }
+    .calc-btn.fn { background: linear-gradient(145deg, rgba(226, 232, 240, 0.85), rgba(203, 213, 225, 0.65)); color: var(--text-primary); }
+    .calc-btn.zero { grid-column: span 2; justify-content: flex-start; padding-left: 28px; }
+
+    /* Pattern Lock Canvas */
+    .pattern-wrapper {
+      position: relative; width: 276px; height: 276px;
+      margin: 10px auto; touch-action: none; user-select: none;
+    }
+    .pattern-canvas {
+      width: 100%; height: 100%; display: block;
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.78), rgba(255,255,255,0.48));
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: var(--glass-rim);
+      touch-action: none;
+    }
+
+    .lockout-banner {
+      background: linear-gradient(145deg, rgba(254, 226, 226, 0.88), rgba(254, 202, 202, 0.72));
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #b91c1c;
+      border-radius: 20px; padding: 14px; text-align: center; margin-bottom: 16px;
+      box-shadow: var(--glass-rim-soft);
+    }
+
+    /* ==========================================================================
+       5. INSIDE THE VAULT + FLOATING LIGHT-GLASS TAB BAR
+       ========================================================================== */
+    .vault-header {
+      position: sticky; top: 0; z-index: 20;
+      padding: calc(12px + var(--safe-top)) 16px 10px;
+    }
+    .vault-header-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px;
+    }
+
+    .vault-body {
+      flex: 1;
+      padding: 8px 16px calc(116px + var(--safe-bottom));
+      overflow-y: auto;
+    }
+
+    /* Detached Floating Light-Glass Dock */
+    .floating-dock-wrap {
+      position: fixed;
+      bottom: calc(14px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 452px;
+      z-index: 30;
+    }
+    .floating-dock {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.58));
+      backdrop-filter: blur(32px) saturate(210%) brightness(1.04);
+      -webkit-backdrop-filter: blur(32px) saturate(210%) brightness(1.04);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      box-shadow:
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
+        0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+    /* Sliding Luminous White Glass Capsule */
+    .dock-indicator {
+      position: absolute;
+      top: 6px; bottom: 6px; left: 6px;
+      width: calc((100% - 12px) / 4);
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #ffffff, rgba(255, 255, 255, 0.82));
+      border: 1px solid rgba(255, 255, 255, 1);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      transition: transform 0.42s var(--spring);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .nav-item {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 8px 4px;
+      border-radius: 9999px; border: none; background: transparent;
+      color: var(--text-secondary);
+      font-size: 11px; font-weight: 600;
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.24s var(--spring);
+    }
+    .nav-item:active { transform: scale(0.92); }
+    .nav-item.active { color: var(--accent-blue); }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      bottom: calc(96px + var(--safe-bottom));
+      right: max(18px, calc(50% - 228px));
+      z-index: 26;
+      width: 58px; height: 58px; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      background: linear-gradient(135deg, #0a84ff, #007aff);
+      color: #ffffff;
+      box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.5), 0 12px 28px rgba(0, 122, 255, 0.32);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: transform 0.28s var(--spring);
+    }
+    .fab:active { transform: scale(0.88) rotate(12deg); }
+
+    /* Item Cards */
+    .item-card { margin-bottom: 12px; padding: 15px 16px; }
+    .item-card.pinned { border-color: rgba(245, 158, 11, 0.55); }
+    .item-title { font-size: 15.5px; font-weight: 700; word-break: break-word; color: var(--text-primary); }
+    .item-preview {
+      font-size: 13.5px; color: var(--text-secondary); margin-top: 6px;
+      white-space: pre-wrap; word-break: break-word;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* Media Grid */
+    .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .media-tile {
+      position: relative; aspect-ratio: 1 / 1;
+      border-radius: 18px; overflow: hidden;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: var(--glass-rim-soft);
+      cursor: pointer;
+      transition: transform 0.24s var(--spring);
+    }
+    .media-tile:active { transform: scale(0.94); }
+    .media-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media-tile-doc {
+      width: 100%; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 8px;
+      text-align: center; font-size: 11px; color: var(--text-secondary); word-break: break-all;
+    }
+
+    /* Light Wallpaper Swatches */
+    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .theme-chip {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 16px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--text-primary); font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: transform 0.22s var(--spring), border-color 0.2s ease, background 0.2s ease;
+    }
+    .theme-chip:active { transform: scale(0.95); }
+    .theme-chip.active {
+      border-color: var(--accent-blue);
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 122, 255, 0.14);
+    }
+    .theme-dot { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid rgba(15, 23, 42, 0.15); }
+
+    /* ==========================================================================
+       6. LIGHT GLASS MODALS & FLOATING TOASTS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(15, 23, 42, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 12px;
+    }
+    @media (min-width: 510px) { .modal-backdrop { align-items: center; } }
+    .modal-sheet {
+      width: 100%; max-width: 468px; max-height: 90dvh; overflow-y: auto;
+      background: var(--glass-bg-sheet);
+      backdrop-filter: blur(36px) saturate(210%);
+      -webkit-backdrop-filter: blur(36px) saturate(210%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      border-radius: 28px; padding: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), inset 0 1.5px 1.5px #fff;
+      animation: popIn 0.26s var(--spring) both;
+    }
+    .lightbox-img {
+      max-width: 100%; max-height: 62dvh; border-radius: 16px;
+      display: block; margin: 0 auto; object-fit: contain;
+    }
+
+    .toast-container {
+      position: fixed; top: calc(14px + var(--safe-top)); left: 50%;
+      transform: translateX(-50%); z-index: 100;
+      width: calc(100% - 32px); max-width: 420px;
+      pointer-events: none; display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.78));
+      backdrop-filter: blur(28px) saturate(210%);
+      -webkit-backdrop-filter: blur(28px) saturate(210%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      border-radius: 9999px;
+      padding: 11px 18px;
+      font-size: 13.5px; font-weight: 600; text-align: center;
+      color: var(--text-primary);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      animation: popIn 0.28s var(--spring) both;
+    }
+    .toast.success { border-color: rgba(16, 185, 129, 0.55); color: #047857; }
+    .toast.error { border-color: rgba(239, 68, 68, 0.55); color: #b91c1c; }
+
+    .empty-state { text-align: center; padding: 42px 20px; color: var(--text-secondary); }
+  </style>
+</head>
+<body data-theme="pearl">
+  <!-- Inline SVG Liquid Glass Optical Refraction Filter -->
+  <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="liquid-refract" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015 0.025" numOctaves="2" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Living Daylight Pastel Aurora Mesh Wallpaper -->
+  <div class="wallpaper" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+
+  <div id="app">
+    <!-- Floating Light-Glass Toasts -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Brief Green Checkmark Burst Between Sequential Lock Gates -->
+    <div id="gate-burst" class="gate-burst hidden">
+      <div class="gate-burst-circle">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      </div>
+      <div id="gate-burst-text" style="margin-top:12px; font-weight:700; color:#047857; font-size:15px;">Gate Unlocked</div>
+    </div>
+
+    <!-- ======================================================================
+         VIEW 1: STEP-BY-STEP FIRST-TIME SETUP WIZARD (ONE SCREEN AT A TIME)
+         ====================================================================== -->
+    <section id="view-setup" class="view-container hidden">
+      <!-- Top Progress Pill for Setup Steps (hidden on Screen 0) -->
+      <div id="setup-progress-pill" class="glass-pill stepper-pill hidden">
+        <div class="refract-sheen"></div>
+        <div class="flex items-center justify-between">
+          <button type="button" id="btn-setup-back" class="btn btn-ghost text-xs" style="min-height:28px; padding:2px 8px;">← Back</button>
+          <span id="setup-step-label" class="text-xs" style="font-weight:700; color:var(--text-primary);">Setup 1 of 3</span>
+          <div id="setup-stepper-dots" class="stepper-dots"></div>
+        </div>
+      </div>
+
+      <!-- SETUP SCREEN 0: Welcome & Layer Selection -->
+      <div id="setup-screen-select" class="slide-in flex flex-col" style="flex:1;">
+        <div class="brand-hero">
+          <div class="brand-orb-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="3"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              <circle cx="12" cy="16" r="1.2" fill="#007aff"></circle>
+            </svg>
+          </div>
+          <h1>VaultLock</h1>
+          <p class="text-sm text-muted mt-1">Offline Multi-Lock Vault • Step-by-Step Security</p>
+        </div>
+
+        <div class="glass-card mb-3">
+          <div style="font-weight:700; font-size:15px; margin-bottom:4px;">Choose Your Lock Layers</div>
+          <p class="text-xs text-muted mb-3">Enable at least 2 locks. You will set up each lock one screen at a time.</p>
+
+          <div class="switch-row" style="border-bottom:1px solid rgba(15,23,42,0.07);">
+            <div>
+              <div style="font-weight:700;">1. PIN Lock (4–6 Digits)</div>
+              <div class="text-xs text-muted">Bubble keypad or Calculator Disguise</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sel-pin" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="switch-row" style="border-bottom:1px solid rgba(15,23,42,0.07);">
+            <div>
+              <div style="font-weight:700;">2. 3×3 Touch Pattern</div>
+              <div class="text-xs text-muted">Draw a custom glass node sequence</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sel-pattern" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="switch-row" style="padding-bottom:0;">
+            <div>
+              <div style="font-weight:700;">3. Master Passphrase</div>
+              <div class="text-xs text-muted">Final text encryption gate with hint</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sel-pass" checked /><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <button type="button" id="btn-setup-continue" class="btn btn-primary w-full" style="min-height:52px; font-size:15.5px;">
+          Continue to Lock Setup →
+        </button>
+
+        <div class="glass-card mt-3 text-center" style="padding:14px;">
+          <div class="text-xs text-muted mb-2">Want to test the 3-gate sequential unlock right away?</div>
+          <button type="button" id="btn-demo-fill" class="btn w-full" style="min-height:42px; font-size:13.5px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            Quick Demo Fill &amp; Test Locks
+          </button>
+          <div class="text-xs text-muted mt-2">
+            Demo: PIN <strong class="font-mono">1234</strong> • Pattern <strong>L-shape (1-4-7-8-9)</strong> • Pass <strong class="font-mono">demo1234</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETUP SCREEN A: Dedicated Full-Screen PIN Setup -->
+      <div id="setup-screen-pin" class="hidden slide-in flex-col items-center" style="flex:1; justify-content:center;">
+        <span class="badge mb-2">PIN Lock Setup</span>
+        <h2 id="setup-pin-heading" class="text-center" style="font-size:22px; font-weight:800;">Create Your PIN</h2>
+        <p id="setup-pin-sub" class="text-xs text-muted text-center mt-1">Enter 4 to 6 digits, then tap ✓</p>
+        <div id="setup-pin-dots" class="pin-dots"></div>
+        <div class="keypad" id="setup-keypad">
+          <button type="button" class="key-bubble" data-sk="1">1</button>
+          <button type="button" class="key-bubble" data-sk="2">2</button>
+          <button type="button" class="key-bubble" data-sk="3">3</button>
+          <button type="button" class="key-bubble" data-sk="4">4</button>
+          <button type="button" class="key-bubble" data-sk="5">5</button>
+          <button type="button" class="key-bubble" data-sk="6">6</button>
+          <button type="button" class="key-bubble" data-sk="7">7</button>
+          <button type="button" class="key-bubble" data-sk="8">8</button>
+          <button type="button" class="key-bubble" data-sk="9">9</button>
+          <button type="button" class="key-bubble key-action" data-sk="del" aria-label="Delete">⌫</button>
+          <button type="button" class="key-bubble" data-sk="0">0</button>
+          <button type="button" class="key-bubble key-submit" data-sk="ok" aria-label="Confirm">✓</button>
+        </div>
+        <div class="glass-card w-full mt-4" style="padding:10px 16px;">
+          <div class="switch-row" style="padding:0;">
+            <div>
+              <div class="text-sm" style="font-weight:600;">Calculator Disguise Mode</div>
+              <div class="text-xs text-muted">Unlock by typing PIN + "=" on calculator</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setup-calc-mode" /><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETUP SCREEN B: Dedicated Full-Screen 3x3 Pattern Setup -->
+      <div id="setup-screen-pattern" class="hidden slide-in flex-col items-center" style="flex:1; justify-content:center;">
+        <span class="badge mb-2">3×3 Pattern Setup</span>
+        <h2 id="setup-pat-heading" class="text-center" style="font-size:22px; font-weight:800;">Draw Your Pattern</h2>
+        <p id="setup-pat-sub" class="text-xs text-muted text-center mt-1 mb-2">Connect at least 4 glass nodes</p>
+        <div class="pattern-wrapper">
+          <canvas id="setup-pattern-canvas" class="pattern-canvas"></canvas>
+        </div>
+        <button type="button" id="btn-reset-setup-pat" class="btn btn-ghost text-xs mt-1">Reset Pattern</button>
+        <div class="glass-card w-full mt-3" style="padding:10px 16px;">
+          <div class="switch-row" style="padding:0;">
+            <div>
+              <div class="text-sm" style="font-weight:600;">Hide Pattern Trail</div>
+              <div class="text-xs text-muted">Invisible lines while unlocking</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setup-hide-trail" /><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETUP SCREEN C: Dedicated Full-Screen Master Passphrase Setup -->
+      <div id="setup-screen-pass" class="hidden slide-in flex-col" style="flex:1; justify-content:center;">
+        <div class="glass-card">
+          <div class="text-center mb-3">
+            <span class="badge mb-2">Master Passphrase</span>
+            <h2 style="font-size:21px; font-weight:800;">Final Encryption Gate</h2>
+            <p class="text-xs text-muted mt-1">Create a strong passphrase to encrypt your offline vault</p>
+          </div>
+          <div class="flex flex-col gap-3">
+            <div class="input-wrap">
+              <input type="password" id="setup-pass-input" class="input" placeholder="Enter Master Passphrase (min 4 chars)" />
+              <button type="button" class="input-action toggle-vis" data-target="setup-pass-input" aria-label="Toggle visibility">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs text-muted">
+                <span>Passphrase Strength</span>
+                <span id="setup-strength-label">—</span>
+              </div>
+              <div class="strength-track"><div id="setup-strength-fill" class="strength-fill"></div></div>
+            </div>
+            <input type="password" id="setup-pass-confirm" class="input" placeholder="Confirm Master Passphrase" />
+            <input type="text" id="setup-pass-hint" class="input" placeholder="Optional passphrase hint" />
+            <button type="button" id="btn-finish-setup" class="btn btn-emerald w-full mt-2" style="min-height:50px;">
+              Finish &amp; Encrypt Vault
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 2: STRICT SEQUENTIAL UNLOCK FLOW (ONE LOCK GATE PER SCREEN)
+         ====================================================================== -->
+    <section id="view-lock" class="view-container hidden">
+      <!-- Floating Light-Glass Progress Pill -->
+      <div id="lock-standard-header" class="glass-pill stepper-pill">
+        <div class="refract-sheen"></div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span id="lock-step-label" class="text-xs" style="font-weight:700; color:var(--text-primary);">Lock 1 of 3 • PIN</span>
+          </div>
+          <div id="lock-stepper-dots" class="stepper-dots"></div>
+        </div>
+      </div>
+
+      <!-- 30s Lockout Banner -->
+      <div id="lockout-banner" class="lockout-banner hidden">
+        <div style="font-weight:700; font-size:15px;">Too Many Failed Attempts</div>
+        <div class="text-sm mt-1">Vault locked for <strong id="lockout-timer">30</strong> seconds.</div>
+      </div>
+
+      <!-- GATE 1A: Light Liquid-Glass Bubble PIN Keypad -->
+      <div id="unlock-pin-panel" class="hidden slide-in flex-col items-center" style="flex:1; justify-content:center;">
+        <h2 class="text-center" style="font-size:23px; font-weight:800;">Enter Passcode</h2>
+        <p class="text-xs text-muted text-center mt-1">Tap ✓ to verify and unlock next gate</p>
+        <div id="unlock-pin-dots" class="pin-dots"></div>
+        <div class="keypad" id="unlock-keypad">
+          <button type="button" class="key-bubble" data-key="1">1</button>
+          <button type="button" class="key-bubble" data-key="2">2</button>
+          <button type="button" class="key-bubble" data-key="3">3</button>
+          <button type="button" class="key-bubble" data-key="4">4</button>
+          <button type="button" class="key-bubble" data-key="5">5</button>
+          <button type="button" class="key-bubble" data-key="6">6</button>
+          <button type="button" class="key-bubble" data-key="7">7</button>
+          <button type="button" class="key-bubble" data-key="8">8</button>
+          <button type="button" class="key-bubble" data-key="9">9</button>
+          <button type="button" class="key-bubble key-action" data-key="del" aria-label="Delete">⌫</button>
+          <button type="button" class="key-bubble" data-key="0">0</button>
+          <button type="button" class="key-bubble key-submit" data-key="ok" aria-label="Submit">✓</button>
+        </div>
+      </div>
+
+      <!-- GATE 1B: Light-Theme iOS Calculator Disguise Mode -->
+      <div id="unlock-calc-panel" class="hidden slide-in calc-shell">
+        <div class="glass-card calc-display">
+          <div id="calc-expr" class="calc-expr"></div>
+          <div id="calc-val" class="calc-val">0</div>
+        </div>
+        <div class="calc-grid" id="calc-grid">
+          <button type="button" class="calc-btn fn" data-c="C">AC</button>
+          <button type="button" class="calc-btn fn" data-c="⌫">⌫</button>
+          <button type="button" class="calc-btn fn" data-c="%">%</button>
+          <button type="button" class="calc-btn op" data-c="/">÷</button>
+
+          <button type="button" class="calc-btn" data-c="7">7</button>
+          <button type="button" class="calc-btn" data-c="8">8</button>
+          <button type="button" class="calc-btn" data-c="9">9</button>
+          <button type="button" class="calc-btn op" data-c="*">×</button>
+
+          <button type="button" class="calc-btn" data-c="4">4</button>
+          <button type="button" class="calc-btn" data-c="5">5</button>
+          <button type="button" class="calc-btn" data-c="6">6</button>
+          <button type="button" class="calc-btn op" data-c="-">−</button>
+
+          <button type="button" class="calc-btn" data-c="1">1</button>
+          <button type="button" class="calc-btn" data-c="2">2</button>
+          <button type="button" class="calc-btn" data-c="3">3</button>
+          <button type="button" class="calc-btn op" data-c="+">+</button>
+
+          <button type="button" class="calc-btn zero" data-c="0">0</button>
+          <button type="button" class="calc-btn" data-c=".">.</button>
+          <button type="button" class="calc-btn op" data-c="=">=</button>
+        </div>
+      </div>
+
+      <!-- GATE 2: 3x3 Touch Pattern Pad -->
+      <div id="unlock-pattern-panel" class="hidden slide-in flex-col items-center" style="flex:1; justify-content:center;">
+        <h2 class="text-center" style="font-size:23px; font-weight:800;">Draw Pattern</h2>
+        <p class="text-xs text-muted text-center mt-1 mb-3">Connect your saved sequence of glass nodes</p>
+        <div class="pattern-wrapper">
+          <canvas id="unlock-pattern-canvas" class="pattern-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- GATE 3: Master Passphrase -->
+      <div id="unlock-pass-panel" class="hidden slide-in flex-col" style="flex:1; justify-content:center;">
+        <div class="glass-card">
+          <h2 class="text-center" style="font-size:22px; font-weight:800;">Master Passphrase</h2>
+          <p id="unlock-pass-hint" class="text-xs text-muted text-center mt-1 mb-4"></p>
+          <form id="unlock-pass-form" class="flex flex-col gap-3">
+            <div class="input-wrap">
+              <input type="password" id="unlock-pass-input" class="input" placeholder="Enter Master Passphrase" autocomplete="off" />
+              <button type="button" class="input-action toggle-vis" data-target="unlock-pass-input" aria-label="Show passphrase">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+            </div>
+            <button type="submit" class="btn btn-emerald w-full" style="min-height:50px;">Unlock Vault</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 3: INSIDE THE VAULT (4 TABS + FLOATING LIGHT-GLASS DOCK)
+         ====================================================================== -->
+    <section id="view-vault" class="hidden flex-col" style="min-height:100dvh;">
+      <!-- Floating Light-Glass Header Pill -->
+      <header class="vault-header">
+        <div class="glass-pill vault-header-bar">
+          <div class="refract-sheen"></div>
+          <div class="flex items-center gap-2">
+            <div style="width:34px; height:34px; border-radius:50%; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.3); display:flex; align-items:center; justify-content:center;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </div>
+            <div>
+              <div style="font-weight:800; font-size:15px; line-height:1.1;">VaultLock</div>
+              <div id="vault-status-sub" class="text-xs text-muted">3 Locks Active • Offline</div>
+            </div>
+          </div>
+          <button type="button" id="btn-lock-now" class="btn btn-danger" style="min-height:36px; padding:6px 14px; font-size:12px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Lock Vault
+          </button>
+        </div>
+      </header>
+
+      <main class="vault-body">
+        <!-- TAB 1: NOTES -->
+        <div id="tab-notes" class="tab-panel pop-in">
+          <div class="mb-3">
+            <input type="search" id="notes-search" class="input" placeholder="Search encrypted notes..." />
+          </div>
+          <div id="notes-list"></div>
+        </div>
+
+        <!-- TAB 2: SECRETS -->
+        <div id="tab-secrets" class="tab-panel hidden pop-in">
+          <div class="mb-3">
+            <input type="search" id="secrets-search" class="input" placeholder="Search passwords & credentials..." />
+          </div>
+          <div id="secrets-list"></div>
+        </div>
+
+        <!-- TAB 3: MEDIA VAULT -->
+        <div id="tab-media" class="tab-panel hidden pop-in">
+          <div class="glass-card mb-3 flex items-center justify-between">
+            <div>
+              <div style="font-weight:700;">Private Media Vault</div>
+              <div id="media-count-label" class="text-xs text-muted">Stored locally in IndexedDB</div>
+            </div>
+            <label class="btn btn-primary" style="min-height:40px; padding:8px 14px; font-size:13px;">
+              Add Files
+              <input type="file" id="media-file-input" accept="image/*,.pdf,.txt" multiple class="hidden" />
+            </label>
+          </div>
+          <div id="media-grid" class="media-grid"></div>
+          <div id="media-empty" class="empty-state hidden">
+            <div>No private photos or files yet.</div>
+            <div class="text-xs mt-1">Tap "Add Files" to import offline.</div>
+          </div>
+        </div>
+
+        <!-- TAB 4: SECURITY & LIGHT WALLPAPERS -->
+        <div id="tab-security" class="tab-panel hidden pop-in">
+          <!-- 4 Light Liquid Glass Wallpapers -->
+          <div class="glass-card mb-3">
+            <h3 style="font-size:15px; font-weight:700; margin-bottom:10px;">Light Liquid Glass Wallpaper</h3>
+            <div class="theme-grid" id="theme-switcher">
+              <button type="button" class="theme-chip" data-theme-val="pearl">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#93c5fd,#ddd6fe,#fed7aa);"></span>
+                Daylight Pearl
+              </button>
+              <button type="button" class="theme-chip" data-theme-val="sky">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#7dd3fc,#a5b4fc,#67e8f9);"></span>
+                Sky Prism
+              </button>
+              <button type="button" class="theme-chip" data-theme-val="rose">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#fbcfe8,#fed7aa,#e9d5ff);"></span>
+                Rose Quartz
+              </button>
+              <button type="button" class="theme-chip" data-theme-val="mint">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#6ee7b7,#a5f3fc,#bbf7d0);"></span>
+                Mint Frost
+              </button>
+            </div>
+          </div>
+
+          <!-- Security Layers & Reconfigure Wizard -->
+          <div class="glass-card mb-3">
+            <div class="flex items-center justify-between mb-2">
+              <h3 style="font-size:15px; font-weight:700;">Security Layers</h3>
+              <button type="button" id="btn-reconfig-locks" class="btn text-xs" style="min-height:32px; padding:4px 12px;">Reconfigure</button>
+            </div>
+            <div id="sec-layers-summary" class="flex flex-col gap-1 mb-2"></div>
+            <div class="switch-row mt-2" style="border-top:1px solid rgba(15,23,42,0.08); padding-top:12px;">
+              <div>
+                <div class="text-sm" style="font-weight:600;">Calculator Disguise Mode</div>
+                <div class="text-xs text-muted">Disguise Gate 1 PIN as a light calculator</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="sec-calc-toggle" /><span class="slider"></span></label>
+            </div>
+            <div class="switch-row" style="padding-bottom:0;">
+              <div>
+                <div class="text-sm" style="font-weight:600;">Hide Pattern Trail</div>
+                <div class="text-xs text-muted">Invisible lines on Gate 2 pattern</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="sec-trail-toggle" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <!-- Auto-Lock -->
+          <div class="glass-card mb-3">
+            <h3 style="font-size:15px; font-weight:700; margin-bottom:8px;">Auto-Lock Protection</h3>
+            <label class="text-xs text-muted" for="sec-autolock-select">Inactivity timeout:</label>
+            <select id="sec-autolock-select" class="select mt-2">
+              <option value="60000">1 Minute</option>
+              <option value="300000">5 Minutes</option>
+              <option value="900000">15 Minutes</option>
+              <option value="0">Never (Manual Lock Only)</option>
+            </select>
+            <div class="switch-row mt-2" style="padding-bottom:0;">
+              <div>
+                <div class="text-sm" style="font-weight:600;">Lock on App Switch</div>
+                <div class="text-xs text-muted">Lock immediately when switching tabs</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="sec-tab-lock-toggle" /><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <!-- Offline Encrypted Backup -->
+          <div class="glass-card mb-3">
+            <h3 style="font-size:15px; font-weight:700; margin-bottom:6px;">Encrypted Offline Backup</h3>
+            <p class="text-xs text-muted mb-3">Export or restore your encrypted <span class="font-mono">.vault.json</span> file offline.</p>
+            <div class="flex gap-2">
+              <button type="button" id="btn-export-backup" class="btn w-full">Export</button>
+              <label class="btn w-full" style="cursor:pointer;">
+                Import
+                <input type="file" id="import-backup-input" accept=".json,.vault.json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Access & Failed Attempt Log -->
+          <div class="glass-card mb-3">
+            <div class="flex items-center justify-between mb-2">
+              <h3 style="font-size:15px; font-weight:700;">Failed Access Log</h3>
+              <button type="button" id="btn-clear-logs" class="btn btn-ghost text-xs">Clear</button>
+            </div>
+            <div id="access-logs-list" class="text-xs text-muted"></div>
+          </div>
+
+          <!-- Danger Zone -->
+          <div class="glass-card" style="border-color:rgba(239,68,68,0.35);">
+            <h3 style="font-size:15px; font-weight:700; color:#dc2626; margin-bottom:6px;">Danger Zone</h3>
+            <p class="text-xs text-muted mb-3">Permanently erase all notes, passwords, media, and lock settings.</p>
+            <button type="button" id="btn-wipe-vault" class="btn btn-danger w-full">Wipe Vault Completely</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Floating Add Button -->
+      <button type="button" id="fab-add" class="fab" aria-label="Add new item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      </button>
+
+      <!-- Floating Detached Light-Glass Tab Bar -->
+      <nav class="floating-dock-wrap" aria-label="Vault navigation">
+        <div class="floating-dock">
+          <div class="refract-sheen"></div>
+          <div id="dock-indicator" class="dock-indicator"></div>
+          <button type="button" class="nav-item active" data-tab="notes" data-idx="0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            Notes
+          </button>
+          <button type="button" class="nav-item" data-tab="secrets" data-idx="1">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            Secrets
+          </button>
+          <button type="button" class="nav-item" data-tab="media" data-idx="2">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            Media
+          </button>
+          <button type="button" class="nav-item" data-tab="security" data-idx="3">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            Security
+          </button>
+        </div>
+      </nav>
+    </section>
+
+    <!-- ======================================================================
+         MODALS (NOTE, SECRET + GENERATOR, LIGHTBOX, CONFIRM)
+         ====================================================================== -->
+    <div id="modal-note" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="modal-note-title" style="font-size:18px; font-weight:700;">New Private Note</h3>
+          <button type="button" class="btn btn-ghost btn-icon close-modal" data-modal="modal-note">✕</button>
+        </div>
+        <form id="form-note" class="flex flex-col gap-3">
+          <input type="hidden" id="note-id" />
+          <input type="text" id="note-title" class="input" placeholder="Note Title" required />
+          <select id="note-tag" class="select">
+            <option value="Personal">Personal</option>
+            <option value="Finance">Finance</option>
+            <option value="Work">Work</option>
+            <option value="Ideas">Ideas</option>
+          </select>
+          <textarea id="note-body" class="textarea" placeholder="Write your encrypted offline note..."></textarea>
+          <div class="flex gap-2 mt-2">
+            <button type="button" class="btn w-full close-modal" data-modal="modal-note">Cancel</button>
+            <button type="submit" class="btn btn-primary w-full">Save Note</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="modal-secret" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="modal-secret-title" style="font-size:18px; font-weight:700;">New Password / Secret</h3>
+          <button type="button" class="btn btn-ghost btn-icon close-modal" data-modal="modal-secret">✕</button>
+        </div>
+        <form id="form-secret" class="flex flex-col gap-3">
+          <input type="hidden" id="secret-id" />
+          <div class="flex gap-2">
+            <select id="secret-category" class="select" style="width:130px; flex-shrink:0;">
+              <option value="🔑">🔑 Login</option>
+              <option value="💳">💳 Bank</option>
+              <option value="📱">📱 Social</option>
+              <option value="🛡️">🛡️ Key</option>
+            </select>
+            <input type="text" id="secret-title" class="input" placeholder="Service / Title" required />
+          </div>
+          <input type="text" id="secret-user" class="input" placeholder="Username / Email / Account ID" />
+          <div class="input-wrap">
+            <input type="password" id="secret-pass" class="input font-mono" placeholder="Password / PIN / Secret" required />
+            <button type="button" class="input-action toggle-vis" data-target="secret-pass" aria-label="Toggle visibility">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+          <button type="button" id="btn-gen-pass" class="btn" style="min-height:38px; font-size:12.5px;">
+            ⚡ Generate Strong 16-Char Password
+          </button>
+          <textarea id="secret-notes" class="textarea" style="min-height:70px;" placeholder="Optional recovery codes or notes..."></textarea>
+          <div class="flex gap-2 mt-2">
+            <button type="button" class="btn w-full close-modal" data-modal="modal-secret">Cancel</button>
+            <button type="submit" class="btn btn-primary w-full">Save Secret</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="modal-lightbox" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="flex items-center justify-between mb-3">
+          <div id="lightbox-name" class="text-sm" style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></div>
+          <button type="button" class="btn btn-ghost btn-icon close-modal" data-modal="modal-lightbox">✕</button>
+        </div>
+        <div id="lightbox-content" class="mb-4 text-center"></div>
+        <div class="flex gap-2">
+          <button type="button" id="btn-lightbox-export" class="btn w-full">Export</button>
+          <button type="button" id="btn-lightbox-delete" class="btn btn-danger w-full">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-confirm" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <h3 id="confirm-title" style="font-size:18px; font-weight:700; margin-bottom:8px;">Confirm Action</h3>
+        <p id="confirm-msg" class="text-sm text-muted mb-4"></p>
+        <div class="flex gap-2">
+          <button type="button" id="confirm-cancel" class="btn w-full">Cancel</button>
+          <button type="button" id="confirm-ok" class="btn btn-danger w-full">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       VAULTLOCK ENGINE — LIGHT LIQUID GLASS & STRICT SEQUENTIAL MULTI-LOCK
+       ========================================================================== */
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------------
+         1. CRYPTO ENGINE (Web Crypto API + Pure-JS Offline file:// Fallback)
+         ------------------------------------------------------------------------ */
+      const CryptoEngine = {
+        hasSubtle: !!(window.crypto && window.crypto.subtle),
+
+        sha256Fallback(str) {
+          const utf8 = unescape(encodeURIComponent(str));
+          const bytes = [];
+          for (let i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i));
+          const bitLen = bytes.length * 8;
+          bytes.push(0x80);
+          while ((bytes.length % 64) !== 56) bytes.push(0);
+          for (let i = 7; i >= 0; i--) bytes.push((bitLen / Math.pow(2, i * 8)) & 0xff);
+
+          const K = [
+            0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+            0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+            0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+            0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+            0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+            0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+            0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+            0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+          ];
+          let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+          const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+
+          for (let i = 0; i < bytes.length; i += 64) {
+            const W = new Array(64);
+            for (let t = 0; t < 16; t++) {
+              W[t] = (bytes[i + t*4] << 24) | (bytes[i + t*4 + 1] << 16) | (bytes[i + t*4 + 2] << 8) | (bytes[i + t*4 + 3]);
+            }
+            for (let t = 16; t < 64; t++) {
+              const s0 = rotr(7, W[t-15]) ^ rotr(18, W[t-15]) ^ (W[t-15] >>> 3);
+              const s1 = rotr(17, W[t-2]) ^ rotr(19, W[t-2]) ^ (W[t-2] >>> 10);
+              W[t] = (W[t-16] + s0 + W[t-7] + s1) | 0;
+            }
+            let [a,b,c,d,e,f,g,h] = H;
+            for (let t = 0; t < 64; t++) {
+              const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+              const ch = (e & f) ^ (~e & g);
+              const t1 = (h + S1 + ch + K[t] + W[t]) | 0;
+              const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+              const maj = (a & b) ^ (a & c) ^ (b & c);
+              const t2 = (S0 + maj) | 0;
+              h = g; g = f; f = e; e = (d + t1) | 0;
+              d = c; c = b; b = a; a = (t1 + t2) | 0;
+            }
+            H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+          }
+          return H.map(v => ('00000000' + (v >>> 0).toString(16)).slice(-8)).join('');
+        },
+
+        async hash(text, salt = '') {
+          const input = `${salt}:${text}`;
+          if (this.hasSubtle) {
+            try {
+              const buf = new TextEncoder().encode(input);
+              const digest = await crypto.subtle.digest('SHA-256', buf);
+              return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+            } catch (_) {}
+          }
+          return this.sha256Fallback(input);
+        },
+
+        randomHex(len = 16) {
+          const arr = new Uint8Array(len);
+          if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+          else for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 256);
+          return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+        },
+
+        async encryptJSON(obj, secretKey) {
+          const plaintext = JSON.stringify(obj);
+          if (this.hasSubtle) {
+            try {
+              const enc = new TextEncoder();
+              const salt = crypto.getRandomValues(new Uint8Array(16));
+              const iv = crypto.getRandomValues(new Uint8Array(12));
+              const baseKey = await crypto.subtle.importKey('raw', enc.encode(secretKey), 'PBKDF2', false, ['deriveKey']);
+              const aesKey = await crypto.subtle.deriveKey(
+                { name: 'PBKDF2', salt, iterations: 60000, hash: 'SHA-256' },
+                baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']
+              );
+              const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, enc.encode(plaintext));
+              return {
+                mode: 'aes-gcm',
+                salt: btoa(String.fromCharCode(...salt)),
+                iv: btoa(String.fromCharCode(...iv)),
+                data: btoa(String.fromCharCode(...new Uint8Array(cipher)))
+              };
+            } catch (_) {}
+          }
+          const iv = this.randomHex(8);
+          const bytes = new TextEncoder().encode(plaintext);
+          const out = new Uint8Array(bytes.length);
+          let ks = '', ctr = 0;
+          for (let i = 0; i < bytes.length; i++) {
+            if (i % 32 === 0) ks = this.sha256Fallback(`${secretKey}:${iv}:${ctr++}`);
+            out[i] = bytes[i] ^ parseInt(ks.substr((i % 32) * 2, 2), 16);
+          }
+          let bin = '';
+          for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
+          return { mode: 'stream-fallback', iv, data: btoa(bin) };
+        },
+
+        async decryptJSON(payload, secretKey) {
+          if (!payload || !payload.data) return { notes: [], secrets: [] };
+          if (payload.mode === 'aes-gcm' && this.hasSubtle) {
+            const dec = new TextDecoder(), enc = new TextEncoder();
+            const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+            const baseKey = await crypto.subtle.importKey('raw', enc.encode(secretKey), 'PBKDF2', false, ['deriveKey']);
+            const aesKey = await crypto.subtle.deriveKey(
+              { name: 'PBKDF2', salt: fromB64(payload.salt), iterations: 60000, hash: 'SHA-256' },
+              baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+            );
+            const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(payload.iv) }, aesKey, fromB64(payload.data));
+            return JSON.parse(dec.decode(plain));
+          }
+          if (payload.mode === 'stream-fallback') {
+            const bin = atob(payload.data);
+            const out = new Uint8Array(bin.length);
+            let ks = '', ctr = 0;
+            for (let i = 0; i < bin.length; i++) {
+              if (i % 32 === 0) ks = this.sha256Fallback(`${secretKey}:${payload.iv}:${ctr++}`);
+              out[i] = bin.charCodeAt(i) ^ parseInt(ks.substr((i % 32) * 2, 2), 16);
+            }
+            return JSON.parse(new TextDecoder().decode(out));
+          }
+          return { notes: [], secrets: [] };
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         2. INDEXEDDB WRAPPER FOR PRIVATE MEDIA VAULT
+         ------------------------------------------------------------------------ */
+      const MediaDB = {
+        dbName: 'VaultLockMediaDB', storeName: 'media', db: null,
+        async open() {
+          if (this.db) return this.db;
+          return new Promise((resolve) => {
+            if (!window.indexedDB) return resolve(null);
+            const req = indexedDB.open(this.dbName, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(this.storeName)) db.createObjectStore(this.storeName, { keyPath: 'id' });
+            };
+            req.onsuccess = () => { this.db = req.result; resolve(this.db); };
+            req.onerror = () => resolve(null);
+          });
+        },
+        async getAll() {
+          const db = await this.open(); if (!db) return [];
+          return new Promise((r) => {
+            const req = db.transaction(this.storeName, 'readonly').objectStore(this.storeName).getAll();
+            req.onsuccess = () => r(req.result || []); req.onerror = () => r([]);
+          });
+        },
+        async put(item) {
+          const db = await this.open(); if (!db) return false;
+          return new Promise((r) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            tx.objectStore(this.storeName).put(item);
+            tx.oncomplete = () => r(true); tx.onerror = () => r(false);
+          });
+        },
+        async remove(id) {
+          const db = await this.open(); if (!db) return false;
+          return new Promise((r) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            tx.objectStore(this.storeName).delete(id);
+            tx.oncomplete = () => r(true); tx.onerror = () => r(false);
+          });
+        },
+        async clear() {
+          const db = await this.open(); if (!db) return;
+          return new Promise((r) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            tx.objectStore(this.storeName).clear();
+            tx.oncomplete = () => r(); tx.onerror = () => r();
+          });
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         3. LIGHT LIQUID-GLASS 3x3 TOUCH & MOUSE PATTERN PAD
+         ------------------------------------------------------------------------ */
+      class PatternPad {
+        constructor(canvas, options = {}) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.hideTrail = !!options.hideTrail;
+          this.onComplete = options.onComplete || (() => {});
+          this.nodes = [];
+          this.selected = [];
+          this.isDrawing = false;
+          this.pointer = null;
+          this.errorState = false;
+          this.resize();
+          this.bindEvents();
+          this.draw();
+        }
+
+        resize() {
+          const rect = this.canvas.getBoundingClientRect();
+          const size = rect.width || 276;
+          const dpr = window.devicePixelRatio || 1;
+          this.canvas.width = size * dpr;
+          this.canvas.height = size * dpr;
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          this.size = size;
+          this.nodes = [];
+          const pad = size * 0.2;
+          const step = (size - pad * 2) / 2;
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+              this.nodes.push({ id: r * 3 + c, x: pad + c * step, y: pad + r * step });
+            }
+          }
+          this.draw();
+        }
+
+        getPos(e) {
+          const rect = this.canvas.getBoundingClientRect();
+          const t = e.touches ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : e);
+          return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+        }
+
+        hitTest(pos) {
+          const radius = this.size * 0.12;
+          for (const n of this.nodes) {
+            if (Math.hypot(pos.x - n.x, pos.y - n.y) <= radius) return n.id;
+          }
+          return null;
+        }
+
+        bindEvents() {
+          const start = (e) => {
+            e.preventDefault();
+            this.errorState = false;
+            this.selected = [];
+            this.isDrawing = true;
+            const pos = this.getPos(e);
+            this.pointer = pos;
+            const hit = this.hitTest(pos);
+            if (hit !== null) { this.selected.push(hit); vibrate(14); }
+            this.draw();
+          };
+          const move = (e) => {
+            if (!this.isDrawing) return;
+            e.preventDefault();
+            const pos = this.getPos(e);
+            this.pointer = pos;
+            const hit = this.hitTest(pos);
+            if (hit !== null && !this.selected.includes(hit)) { this.selected.push(hit); vibrate(18); }
+            this.draw();
+          };
+          const end = (e) => {
+            if (!this.isDrawing) return;
+            e.preventDefault();
+            this.isDrawing = false;
+            this.pointer = null;
+            this.draw();
+            if (this.selected.length > 0) this.onComplete([...this.selected]);
+          };
+
+          this.canvas.addEventListener('mousedown', start);
+          window.addEventListener('mousemove', move);
+          window.addEventListener('mouseup', end);
+          this.canvas.addEventListener('touchstart', start, { passive: false });
+          this.canvas.addEventListener('touchmove', move, { passive: false });
+          this.canvas.addEventListener('touchend', end, { passive: false });
+        }
+
+        clear() { this.selected = []; this.errorState = false; this.pointer = null; this.draw(); }
+        flashError() { this.errorState = true; this.draw(); setTimeout(() => this.clear(), 550); }
+
+        draw() {
+          const ctx = this.ctx;
+          ctx.clearRect(0, 0, this.size, this.size);
+
+          // Luminous iOS Blue / Crimson Trail
+          if (!this.hideTrail && this.selected.length > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.lineWidth = 4.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = this.errorState ? 'rgba(239,68,68,0.45)' : 'rgba(0,122,255,0.4)';
+            ctx.strokeStyle = this.errorState ? '#ef4444' : '#007aff';
+            this.selected.forEach((id, idx) => {
+              const n = this.nodes[id];
+              if (idx === 0) ctx.moveTo(n.x, n.y); else ctx.lineTo(n.x, n.y);
+            });
+            if (this.isDrawing && this.pointer) ctx.lineTo(this.pointer.x, this.pointer.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 9 Light Glass Nodes
+          for (const n of this.nodes) {
+            const active = this.selected.includes(n.id) && !this.hideTrail;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, active ? 18 : 13, 0, Math.PI * 2);
+            ctx.fillStyle = active
+              ? (this.errorState ? 'rgba(239,68,68,0.16)' : 'rgba(0,122,255,0.16)')
+              : 'rgba(255,255,255,0.82)';
+            ctx.fill();
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = active
+              ? (this.errorState ? '#ef4444' : '#007aff')
+              : 'rgba(15,23,42,0.16)';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, active ? 6.5 : 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = active
+              ? (this.errorState ? '#ef4444' : '#007aff')
+              : '#475569';
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      /* ------------------------------------------------------------------------
+         4. POINTER-REACTIVE SPECULAR GLINT TRACKER
+         ------------------------------------------------------------------------ */
+      function initSpecularGlints() {
+        const updateGlint = (e) => {
+          const pt = e.touches ? e.touches[0] : e;
+          const target = document.elementFromPoint(pt.clientX, pt.clientY);
+          const card = target && target.closest('.glass-card, .glass-pill, .key-bubble');
+          if (!card) return;
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${pt.clientX - rect.left}px`);
+          card.style.setProperty('--my', `${pt.clientY - rect.top}px`);
+          card.style.setProperty('--glint-o', '0.78');
+        };
+        window.addEventListener('pointermove', updateGlint, { passive: true });
+        window.addEventListener('touchmove', updateGlint, { passive: true });
+      }
+
+      /* ------------------------------------------------------------------------
+         5. APP STATE, HELPERS & THEME MANAGER
+         ------------------------------------------------------------------------ */
+      const STORAGE_META_KEY = 'vaultlock_meta_v2';
+      const STORAGE_DATA_KEY = 'vaultlock_data_v2';
+
+      let meta = null;
+      let vaultData = { notes: [], secrets: [] };
+      let sessionKey = null;
+      let currentTab = 'notes';
+
+      // Step-by-Step Setup Wizard State
+      let setupQueue = [];
+      let setupIdx = -1; // -1 = Screen 0 (Select)
+      let setupDraft = { pin: null, pattern: null, pass: null, passHint: '', calcDisguise: false, hideTrail: false };
+      let setupPinStage = 0; // 0 = enter, 1 = confirm
+      let setupPinFirst = '';
+      let setupPinBuf = '';
+      let setupPatStage = 0; // 0 = draw, 1 = confirm
+      let setupPatFirst = [];
+      let isReconfiguring = false;
+
+      // Sequential Unlock State
+      let activeLayers = [], currentLayerIdx = 0;
+      let pinBuffer = '', calcExpr = '', calcDisplay = '0';
+      let lockoutInterval = null, inactivityTimer = null;
+      let setupPatternPad = null, unlockPatternPad = null;
+
+      function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
+
+      function applyTheme(themeName) {
+        const valid = ['pearl', 'sky', 'rose', 'mint'].includes(themeName) ? themeName : 'pearl';
+        document.body.setAttribute('data-theme', valid);
+        document.querySelectorAll('.theme-chip').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.themeVal === valid);
+        });
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2500);
+      }
+
+      function showGateBurst(label = 'Gate Unlocked') {
+        return new Promise((resolve) => {
+          const el = document.getElementById('gate-burst');
+          document.getElementById('gate-burst-text').textContent = label;
+          el.classList.remove('hidden');
+          setTimeout(() => { el.classList.add('hidden'); resolve(); }, 520);
+        });
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Copied to clipboard', 'success'); vibrate(20); }
+        catch (_) { showToast('Copy failed', 'error'); }
+        ta.remove();
+      }
+
+      function escapeHTML(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+
+      function customConfirm(title, message) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('modal-confirm');
+          document.getElementById('confirm-title').textContent = title;
+          document.getElementById('confirm-msg').textContent = message;
+          modal.classList.remove('hidden');
+          const okBtn = document.getElementById('confirm-ok');
+          const cancelBtn = document.getElementById('confirm-cancel');
+          const done = (v) => {
+            modal.classList.add('hidden');
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            resolve(v);
+          };
+          const onOk = () => done(true), onCancel = () => done(false);
+          okBtn.addEventListener('click', onOk);
+          cancelBtn.addEventListener('click', onCancel);
+        });
+      }
+
+      function saveMeta() { localStorage.setItem(STORAGE_META_KEY, JSON.stringify(meta)); }
+      async function saveVaultData() {
+        if (!sessionKey) return;
+        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(await CryptoEngine.encryptJSON(vaultData, sessionKey)));
+      }
+      async function loadVaultData() {
+        const raw = localStorage.getItem(STORAGE_DATA_KEY);
+        if (!raw) { vaultData = { notes: [], secrets: [] }; return; }
+        try {
+          vaultData = await CryptoEngine.decryptJSON(JSON.parse(raw), sessionKey);
+          if (!Array.isArray(vaultData.notes)) vaultData.notes = [];
+          if (!Array.isArray(vaultData.secrets)) vaultData.secrets = [];
+        } catch (_) { vaultData = { notes: [], secrets: [] }; }
+      }
+      function deriveSessionKeyFromMeta() {
+        const parts = [meta.salt];
+        if (meta.locks.pin.enabled) parts.push(meta.locks.pin.hash);
+        if (meta.locks.pattern.enabled) parts.push(meta.locks.pattern.hash);
+        if (meta.locks.pass.enabled) parts.push(meta.locks.pass.hash);
+        return parts.join('|');
+      }
+
+      /* ------------------------------------------------------------------------
+         6. STEP-BY-STEP SETUP WIZARD (ONE LOCK PER SCREEN)
+         ------------------------------------------------------------------------ */
+      function initSetupWizard(reconfig = false) {
+        isReconfiguring = reconfig;
+        setupIdx = -1;
+        setupQueue = [];
+        setupDraft = { pin: null, pattern: null, pass: null, passHint: '', calcDisguise: false, hideTrail: false };
+        showView('view-setup');
+        renderSetupStep();
+      }
+
+      function renderSetupStep() {
+        ['setup-screen-select', 'setup-screen-pin', 'setup-screen-pattern', 'setup-screen-pass'].forEach(id => {
+          document.getElementById(id).classList.add('hidden');
+        });
+        const pill = document.getElementById('setup-progress-pill');
+
+        if (setupIdx === -1) {
+          pill.classList.add('hidden');
+          document.getElementById('setup-screen-select').classList.remove('hidden');
+          return;
+        }
+
+        pill.classList.remove('hidden');
+        const layer = setupQueue[setupIdx];
+        const names = { pin: 'PIN', pattern: 'Pattern', pass: 'Passphrase' };
+        document.getElementById('setup-step-label').textContent = `Setup ${setupIdx + 1} of ${setupQueue.length} • ${names[layer]}`;
+        document.getElementById('setup-stepper-dots').innerHTML = setupQueue.map((_, i) => {
+          const cls = i < setupIdx ? 'done' : (i === setupIdx ? 'current' : '');
+          return `<div class="step-dot ${cls}"></div>`;
+        }).join('');
+
+        if (layer === 'pin') {
+          const scr = document.getElementById('setup-screen-pin');
+          scr.classList.remove('hidden'); scr.classList.add('flex');
+          setupPinStage = 0; setupPinFirst = ''; setupPinBuf = '';
+          document.getElementById('setup-pin-heading').textContent = 'Create Your PIN';
+          document.getElementById('setup-pin-sub').textContent = 'Enter 4 to 6 digits, then tap ✓';
+          renderSetupPinDots();
+        } else if (layer === 'pattern') {
+          const scr = document.getElementById('setup-screen-pattern');
+          scr.classList.remove('hidden'); scr.classList.add('flex');
+          setupPatStage = 0; setupPatFirst = [];
+          document.getElementById('setup-pat-heading').textContent = 'Draw Your Pattern';
+          document.getElementById('setup-pat-sub').textContent = 'Connect at least 4 glass nodes';
+          setTimeout(() => {
+            const canvas = document.getElementById('setup-pattern-canvas');
+            if (!setupPatternPad) {
+              setupPatternPad = new PatternPad(canvas, { onComplete: handleSetupPattern });
+            } else { setupPatternPad.resize(); setupPatternPad.clear(); }
+          }, 40);
+        } else if (layer === 'pass') {
+          const scr = document.getElementById('setup-screen-pass');
+          scr.classList.remove('hidden'); scr.classList.add('flex');
+          document.getElementById('setup-pass-input').value = '';
+          document.getElementById('setup-pass-confirm').value = '';
+          document.getElementById('setup-pass-hint').value = '';
+          updatePassStrength('');
+        }
+      }
+
+      document.getElementById('btn-setup-back').addEventListener('click', () => {
+        setupIdx--;
+        renderSetupStep();
+      });
+
+      document.getElementById('btn-setup-continue').addEventListener('click', () => {
+        const q = [];
+        if (document.getElementById('sel-pin').checked) q.push('pin');
+        if (document.getElementById('sel-pattern').checked) q.push('pattern');
+        if (document.getElementById('sel-pass').checked) q.push('pass');
+        if (q.length < 2) return showToast('Enable at least 2 security locks', 'error');
+        setupQueue = q;
+        setupIdx = 0;
+        renderSetupStep();
+      });
+
+      // Quick Demo Fill -> Creates Demo Vault & Jumps Straight to Gate 1 of Unlock Flow
+      document.getElementById('btn-demo-fill').addEventListener('click', async () => {
+        const salt = CryptoEngine.randomHex(16);
+        // L-shape 1-4-7-8-9 (0-indexed: 0-3-6-7-8)
+        meta = {
+          salt,
+          locks: {
+            pin: { enabled: true, hash: await CryptoEngine.hash('1234', salt) },
+            pattern: { enabled: true, hash: await CryptoEngine.hash('0-3-6-7-8', salt) },
+            pass: { enabled: true, hash: await CryptoEngine.hash('demo1234', salt), hint: 'Demo passphrase: demo1234' }
+          },
+          settings: { calcDisguise: false, hideTrail: false, autoLockMs: 300000, lockOnTabSwitch: false, theme: 'pearl' },
+          security: { failedAttempts: 0, lockoutUntil: 0, logs: [] }
+        };
+        saveMeta();
+        applyTheme('pearl');
+        sessionKey = deriveSessionKeyFromMeta();
+        vaultData = {
+          notes: [{
+            id: CryptoEngine.randomHex(8),
+            title: 'Welcome to VaultLock Light Glass',
+            tag: 'Personal',
+            body: 'You unlocked all 3 sequential gates! Your notes, passwords, and media stay 100% encrypted offline on your phone.',
+            pinned: true,
+            updatedAt: Date.now()
+          }],
+          secrets: [{
+            id: CryptoEngine.randomHex(8),
+            category: '🛡️',
+            title: 'Sample Recovery Key',
+            user: 'offline-vault@local',
+            pass: 'VL-9482-PEARL-7721',
+            notes: 'Tap Show or Copy to test masked credentials.'
+          }]
+        };
+        await saveVaultData();
+        showToast('Demo locks ready! Unlock Gate 1 (PIN: 1234)', 'success');
+        lockVault();
+      });
+
+      // Setup Screen A: PIN Keypad
+      function renderSetupPinDots() {
+        const box = document.getElementById('setup-pin-dots');
+        const count = Math.max(4, setupPinBuf.length);
+        box.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const d = document.createElement('div');
+          d.className = 'pin-dot' + (i < setupPinBuf.length ? ' filled' : '');
+          box.appendChild(d);
+        }
+      }
+
+      document.getElementById('setup-keypad').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.key-bubble'); if (!btn) return;
+        const k = btn.dataset.sk; vibrate(12);
+        if (k === 'del') { setupPinBuf = setupPinBuf.slice(0, -1); renderSetupPinDots(); }
+        else if (k === 'ok') {
+          if (setupPinBuf.length < 4) return showToast('Enter at least 4 digits', 'error');
+          if (setupPinStage === 0) {
+            setupPinFirst = setupPinBuf;
+            setupPinBuf = '';
+            setupPinStage = 1;
+            document.getElementById('setup-pin-heading').textContent = 'Confirm Your PIN';
+            document.getElementById('setup-pin-sub').textContent = 'Re-enter the same PIN and tap ✓';
+            renderSetupPinDots();
+          } else {
+            if (setupPinBuf !== setupPinFirst) {
+              setupPinBuf = ''; renderSetupPinDots();
+              showToast('PINs do not match. Try again.', 'error');
+              const d = document.getElementById('setup-pin-dots');
+              d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+              return;
+            }
+            setupDraft.pin = setupPinFirst;
+            setupDraft.calcDisguise = document.getElementById('setup-calc-mode').checked;
+            await showGateBurst('PIN Saved');
+            advanceSetupStep();
+          }
+        } else if (setupPinBuf.length < 6) {
+          setupPinBuf += k; renderSetupPinDots();
+        }
+      });
+
+      // Setup Screen B: Pattern
+      async function handleSetupPattern(seq) {
+        if (seq.length < 4) {
+          showToast('Connect at least 4 nodes', 'error');
+          setupPatternPad.flashError();
+          return;
+        }
+        if (setupPatStage === 0) {
+          setupPatFirst = seq;
+          setupPatStage = 1;
+          document.getElementById('setup-pat-heading').textContent = 'Confirm Pattern';
+          document.getElementById('setup-pat-sub').textContent = 'Redraw the exact same pattern';
+          setTimeout(() => setupPatternPad.clear(), 280);
+        } else {
+          if (seq.join('-') !== setupPatFirst.join('-')) {
+            showToast('Patterns do not match. Try again.', 'error');
+            setupPatternPad.flashError();
+            return;
+          }
+          setupDraft.pattern = setupPatFirst.join('-');
+          setupDraft.hideTrail = document.getElementById('setup-hide-trail').checked;
+          await showGateBurst('Pattern Saved');
+          advanceSetupStep();
+        }
+      }
+
+      document.getElementById('btn-reset-setup-pat').addEventListener('click', () => {
+        setupPatStage = 0; setupPatFirst = [];
+        document.getElementById('setup-pat-heading').textContent = 'Draw Your Pattern';
+        document.getElementById('setup-pat-sub').textContent = 'Connect at least 4 glass nodes';
+        if (setupPatternPad) setupPatternPad.clear();
+      });
+
+      // Setup Screen C: Passphrase
+      function updatePassStrength(val) {
+        const fill = document.getElementById('setup-strength-fill');
+        const label = document.getElementById('setup-strength-label');
+        let score = 0;
+        if (val.length >= 4) score++;
+        if (val.length >= 8) score++;
+        if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+        if (/\d/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+        const map = [
+          { w: '0%', c: 'transparent', t: '—' },
+          { w: '25%', c: '#ef4444', t: 'Weak' },
+          { w: '50%', c: '#f59e0b', t: 'Fair' },
+          { w: '75%', c: '#007aff', t: 'Good' },
+          { w: '100%', c: '#10b981', t: 'Strong' }
+        ];
+        const idx = Math.min(4, val.length ? Math.max(1, score) : 0);
+        fill.style.width = map[idx].w;
+        fill.style.background = map[idx].c;
+        label.textContent = map[idx].t;
+      }
+      document.getElementById('setup-pass-input').addEventListener('input', (e) => updatePassStrength(e.target.value));
+
+      document.getElementById('btn-finish-setup').addEventListener('click', async () => {
+        const p1 = document.getElementById('setup-pass-input').value;
+        const p2 = document.getElementById('setup-pass-confirm').value;
+        if (p1.length < 4) return showToast('Minimum 4 characters required', 'error');
+        if (p1 !== p2) return showToast('Passphrases do not match', 'error');
+        setupDraft.pass = p1;
+        setupDraft.passHint = document.getElementById('setup-pass-hint').value.trim();
+        await finalizeSetup();
+      });
+
+      async function advanceSetupStep() {
+        setupIdx++;
+        if (setupIdx >= setupQueue.length) await finalizeSetup();
+        else renderSetupStep();
+      }
+
+      async function finalizeSetup() {
+        const salt = CryptoEngine.randomHex(16);
+        const prevTheme = (meta && meta.settings && meta.settings.theme) || 'pearl';
+        const prevLogs = (meta && meta.security && meta.security.logs) || [];
+
+        meta = {
+          salt,
+          locks: {
+            pin: { enabled: !!setupDraft.pin, hash: setupDraft.pin ? await CryptoEngine.hash(setupDraft.pin, salt) : null },
+            pattern: { enabled: !!setupDraft.pattern, hash: setupDraft.pattern ? await CryptoEngine.hash(setupDraft.pattern, salt) : null },
+            pass: { enabled: !!setupDraft.pass, hash: setupDraft.pass ? await CryptoEngine.hash(setupDraft.pass, salt) : null, hint: setupDraft.passHint || '' }
+          },
+          settings: {
+            calcDisguise: !!setupDraft.calcDisguise,
+            hideTrail: !!setupDraft.hideTrail,
+            autoLockMs: (meta && meta.settings) ? meta.settings.autoLockMs : 300000,
+            lockOnTabSwitch: (meta && meta.settings) ? meta.settings.lockOnTabSwitch : false,
+            theme: prevTheme
+          },
+          security: { failedAttempts: 0, lockoutUntil: 0, logs: prevLogs }
+        };
+
+        saveMeta();
+        applyTheme(meta.settings.theme);
+        sessionKey = deriveSessionKeyFromMeta();
+
+        if (!isReconfiguring) {
+          vaultData = {
+            notes: [{
+              id: CryptoEngine.randomHex(8),
+              title: 'Welcome to VaultLock',
+              tag: 'Personal',
+              body: 'Your vault is encrypted 100% offline. Every lock gate protects your notes, passwords, and media sequentially.',
+              pinned: true,
+              updatedAt: Date.now()
+            }],
+            secrets: []
+          };
+        }
+        await saveVaultData();
+        await showGateBurst('Vault Encrypted');
+        enterVault();
+      }
+
+      /* ------------------------------------------------------------------------
+         7. STRICT SEQUENTIAL UNLOCK FLOW (ONE GATE PER SCREEN)
+         ------------------------------------------------------------------------ */
+      function lockVault() {
+        sessionKey = null;
+        vaultData = { notes: [], secrets: [] };
+        clearTimeout(inactivityTimer);
+        closeAllModals();
+
+        activeLayers = [];
+        if (meta.locks.pin.enabled) activeLayers.push('pin');
+        if (meta.locks.pattern.enabled) activeLayers.push('pattern');
+        if (meta.locks.pass.enabled) activeLayers.push('pass');
+
+        currentLayerIdx = 0; pinBuffer = ''; calcExpr = ''; calcDisplay = '0';
+        showView('view-lock');
+        renderLockLayer();
+        checkLockoutState();
+      }
+
+      function renderLockLayer() {
+        const layer = activeLayers[currentLayerIdx];
+        const isCalc = (layer === 'pin' && meta.settings.calcDisguise);
+        document.getElementById('lock-standard-header').classList.toggle('hidden', isCalc);
+
+        const names = { pin: 'PIN', pattern: 'Pattern', pass: 'Passphrase' };
+        document.getElementById('lock-step-label').textContent = `Lock ${currentLayerIdx + 1} of ${activeLayers.length} • ${names[layer]}`;
+        document.getElementById('lock-stepper-dots').innerHTML = activeLayers.map((_, idx) => {
+          const cls = idx < currentLayerIdx ? 'done' : (idx === currentLayerIdx ? 'current' : '');
+          return `<div class="step-dot ${cls}"></div>`;
+        }).join('');
+
+        ['unlock-pin-panel', 'unlock-calc-panel', 'unlock-pattern-panel', 'unlock-pass-panel'].forEach(id => {
+          document.getElementById(id).classList.add('hidden');
+        });
+
+        if (layer === 'pin') {
+          if (isCalc) {
+            document.getElementById('unlock-calc-panel').classList.remove('hidden');
+            updateCalcDisplay();
+          } else {
+            const p = document.getElementById('unlock-pin-panel');
+            p.classList.remove('hidden'); p.classList.add('flex');
+            pinBuffer = ''; renderPinDots();
+          }
+        } else if (layer === 'pattern') {
+          const p = document.getElementById('unlock-pattern-panel');
+          p.classList.remove('hidden'); p.classList.add('flex');
+          setTimeout(() => {
+            const canvas = document.getElementById('unlock-pattern-canvas');
+            if (!unlockPatternPad) {
+              unlockPatternPad = new PatternPad(canvas, { hideTrail: meta.settings.hideTrail, onComplete: handlePatternUnlock });
+            } else {
+              unlockPatternPad.hideTrail = meta.settings.hideTrail;
+              unlockPatternPad.resize(); unlockPatternPad.clear();
+            }
+          }, 40);
+        } else if (layer === 'pass') {
+          const p = document.getElementById('unlock-pass-panel');
+          p.classList.remove('hidden'); p.classList.add('flex');
+          document.getElementById('unlock-pass-hint').textContent = meta.locks.pass.hint ? `Hint: ${meta.locks.pass.hint}` : 'Enter your master passphrase';
+          const inp = document.getElementById('unlock-pass-input');
+          inp.value = ''; setTimeout(() => inp.focus(), 80);
+        }
+      }
+
+      function isLockedOut() { return meta && meta.security.lockoutUntil > Date.now(); }
+
+      function checkLockoutState() {
+        clearInterval(lockoutInterval);
+        const banner = document.getElementById('lockout-banner');
+        const timerEl = document.getElementById('lockout-timer');
+        if (!isLockedOut()) { banner.classList.add('hidden'); return; }
+        banner.classList.remove('hidden');
+        const tick = () => {
+          const rem = Math.ceil((meta.security.lockoutUntil - Date.now()) / 1000);
+          if (rem <= 0) {
+            clearInterval(lockoutInterval);
+            meta.security.failedAttempts = 0; meta.security.lockoutUntil = 0; saveMeta();
+            banner.classList.add('hidden');
+          } else timerEl.textContent = rem;
+        };
+        tick(); lockoutInterval = setInterval(tick, 500);
+      }
+
+      function recordFailedAttempt(layerName, shakeId) {
+        vibrate([65, 40, 65]);
+        meta.security.failedAttempts = (meta.security.failedAttempts || 0) + 1;
+        meta.security.logs.unshift({ time: Date.now(), layer: layerName });
+        if (meta.security.logs.length > 40) meta.security.logs.pop();
+        if (meta.security.failedAttempts >= 5) {
+          meta.security.lockoutUntil = Date.now() + 30000;
+          showToast('5 failed tries! Locked for 30s', 'error');
+        } else {
+          showToast(`Wrong ${layerName} (${5 - meta.security.failedAttempts} left)`, 'error');
+        }
+        saveMeta(); checkLockoutState();
+        const el = shakeId && document.getElementById(shakeId);
+        if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+      }
+
+      async function advanceUnlockLayer() {
+        vibrate(24);
+        meta.security.failedAttempts = 0; saveMeta();
+        const isFinal = (currentLayerIdx + 1 >= activeLayers.length);
+        await showGateBurst(isFinal ? 'Vault Unlocked' : `Lock ${currentLayerIdx + 1} Passed`);
+        currentLayerIdx++;
+        if (currentLayerIdx >= activeLayers.length) {
+          sessionKey = deriveSessionKeyFromMeta();
+          await loadVaultData();
+          enterVault();
+        } else {
+          renderLockLayer();
+        }
+      }
+
+      function renderPinDots() {
+        const box = document.getElementById('unlock-pin-dots');
+        const count = Math.max(4, pinBuffer.length);
+        box.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const d = document.createElement('div');
+          d.className = 'pin-dot' + (i < pinBuffer.length ? ' filled' : '');
+          box.appendChild(d);
+        }
+      }
+
+      document.getElementById('unlock-keypad').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.key-bubble');
+        if (!btn || isLockedOut()) return;
+        const k = btn.dataset.key; vibrate(12);
+        if (k === 'del') { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); }
+        else if (k === 'ok') {
+          if (pinBuffer.length < 4) return;
+          if (await CryptoEngine.hash(pinBuffer, meta.salt) === meta.locks.pin.hash) advanceUnlockLayer();
+          else { pinBuffer = ''; renderPinDots(); recordFailedAttempt('PIN', 'unlock-pin-dots'); }
+        } else if (pinBuffer.length < 6) { pinBuffer += k; renderPinDots(); }
+      });
+
+      function updateCalcDisplay() {
+        document.getElementById('calc-expr').textContent = calcExpr;
+        document.getElementById('calc-val').textContent = calcDisplay;
+      }
+
+      document.getElementById('calc-grid').addEventListener('click', async (e) => {
+        const btn = e.target.closest('.calc-btn');
+        if (!btn) return;
+        const c = btn.dataset.c; vibrate(10);
+        if (c === 'C') { calcExpr = ''; calcDisplay = '0'; }
+        else if (c === '⌫') { calcDisplay = calcDisplay.length > 1 ? calcDisplay.slice(0, -1) : '0'; }
+        else if (c === '=') {
+          if (!isLockedOut() && /^\d{4,6}$/.test(calcDisplay)) {
+            if (await CryptoEngine.hash(calcDisplay, meta.salt) === meta.locks.pin.hash) {
+              calcExpr = ''; calcDisplay = '0'; advanceUnlockLayer(); return;
+            }
+          }
+          try {
+            const full = (calcExpr + calcDisplay).replace(/[^0-9+\-*/.%()]/g, '');
+            if (full) {
+              const res = Function('"use strict"; return (' + full + ')')();
+              calcExpr = ''; calcDisplay = Number.isFinite(res) ? String(parseFloat(res.toFixed(8))) : 'Error';
+            }
+          } catch (_) { calcDisplay = 'Error'; calcExpr = ''; }
+        } else if (['+', '-', '*', '/', '%'].includes(c)) {
+          calcExpr += (calcDisplay === 'Error' ? '0' : calcDisplay) + c; calcDisplay = '0';
+        } else {
+          if (calcDisplay === '0' || calcDisplay === 'Error') calcDisplay = c === '.' ? '0.' : c;
+          else if (!(c === '.' && calcDisplay.includes('.'))) calcDisplay += c;
+        }
+        updateCalcDisplay();
+      });
+
+      async function handlePatternUnlock(seq) {
+        if (isLockedOut()) { unlockPatternPad.clear(); return; }
+        if (await CryptoEngine.hash(seq.join('-'), meta.salt) === meta.locks.pattern.hash) {
+          unlockPatternPad.clear(); advanceUnlockLayer();
+        } else {
+          unlockPatternPad.flashError(); recordFailedAttempt('Pattern', 'unlock-pattern-panel');
+        }
+      }
+
+      document.getElementById('unlock-pass-form').addEventListener('submit', async (e) => {
+        e.preventDefault(); if (isLockedOut()) return;
+        const val = document.getElementById('unlock-pass-input').value;
+        if (await CryptoEngine.hash(val, meta.salt) === meta.locks.pass.hash) advanceUnlockLayer();
+        else { document.getElementById('unlock-pass-input').value = ''; recordFailedAttempt('Passphrase', 'unlock-pass-panel'); }
+      });
+
+      /* ------------------------------------------------------------------------
+         8. INSIDE THE VAULT (4 TABS + FLOATING LIGHT-GLASS DOCK)
+         ------------------------------------------------------------------------ */
+      function enterVault() {
+        showView('view-vault');
+        const count = [meta.locks.pin.enabled, meta.locks.pattern.enabled, meta.locks.pass.enabled].filter(Boolean).length;
+        document.getElementById('vault-status-sub').textContent = `${count} Locks Active • Offline`;
+        switchTab('notes', 0);
+        resetInactivityTimer();
+      }
+
+      function switchTab(tab, idx) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(btn => {
+          const isAct = btn.dataset.tab === tab;
+          btn.classList.toggle('active', isAct);
+          if (isAct && idx === undefined) idx = Number(btn.dataset.idx);
+        });
+        document.getElementById('dock-indicator').style.transform = `translateX(${(idx || 0) * 100}%)`;
+        document.getElementById('fab-add').classList.toggle('hidden', tab !== 'notes' && tab !== 'secrets');
+
+        if (tab === 'notes') renderNotes();
+        if (tab === 'secrets') renderSecrets();
+        if (tab === 'media') renderMedia();
+        if (tab === 'security') renderSecurityTab();
+      }
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => { vibrate(10); switchTab(btn.dataset.tab, Number(btn.dataset.idx)); });
+      });
+
+      document.getElementById('btn-lock-now').addEventListener('click', () => { vibrate(25); lockVault(); });
+      document.getElementById('fab-add').addEventListener('click', () => {
+        vibrate(14);
+        if (currentTab === 'notes') openNoteModal();
+        if (currentTab === 'secrets') openSecretModal();
+      });
+
+      /* --- TAB 1: NOTES --- */
+      function renderNotes() {
+        const q = document.getElementById('notes-search').value.trim().toLowerCase();
+        const list = document.getElementById('notes-list');
+        const filtered = vaultData.notes
+          .filter(n => !q || n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q) || n.tag.toLowerCase().includes(q))
+          .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updatedAt - a.updatedAt);
+
+        if (!filtered.length) {
+          list.innerHTML = `<div class="empty-state"><div>No private notes found.</div><div class="text-xs mt-1">Tap + to create an encrypted note.</div></div>`;
+          return;
+        }
+        list.innerHTML = filtered.map(n => `
+          <div class="glass-card item-card ${n.pinned ? 'pinned' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="item-title">${escapeHTML(n.title)}</div>
+              <span class="badge ${n.pinned ? 'badge-amber' : ''}">${escapeHTML(n.tag)}</span>
+            </div>
+            <div class="item-preview">${escapeHTML(n.body)}</div>
+            <div class="flex items-center justify-between mt-3">
+              <span class="text-xs text-muted">${new Date(n.updatedAt).toLocaleString()}</span>
+              <div class="flex gap-1">
+                <button type="button" class="btn btn-ghost text-xs note-pin-btn" data-id="${n.id}">${n.pinned ? 'Unpin' : 'Pin'}</button>
+                <button type="button" class="btn btn-ghost text-xs note-edit-btn" data-id="${n.id}">Edit</button>
+                <button type="button" class="btn btn-ghost text-xs note-del-btn" style="color:#dc2626;" data-id="${n.id}">Delete</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('notes-search').addEventListener('input', renderNotes);
+      document.getElementById('notes-list').addEventListener('click', async (e) => {
+        const id = e.target.dataset.id; if (!id) return;
+        const note = vaultData.notes.find(n => n.id === id); if (!note) return;
+        if (e.target.classList.contains('note-pin-btn')) { note.pinned = !note.pinned; await saveVaultData(); renderNotes(); }
+        else if (e.target.classList.contains('note-edit-btn')) openNoteModal(note);
+        else if (e.target.classList.contains('note-del-btn')) {
+          if (await customConfirm('Delete Note', `Permanently delete "${note.title}"?`)) {
+            vaultData.notes = vaultData.notes.filter(n => n.id !== id);
+            await saveVaultData(); renderNotes(); showToast('Note deleted', 'success');
+          }
+        }
+      });
+
+      function openNoteModal(note = null) {
+        document.getElementById('modal-note-title').textContent = note ? 'Edit Note' : 'New Private Note';
+        document.getElementById('note-id').value = note ? note.id : '';
+        document.getElementById('note-title').value = note ? note.title : '';
+        document.getElementById('note-tag').value = note ? note.tag : 'Personal';
+        document.getElementById('note-body').value = note ? note.body : '';
+        document.getElementById('modal-note').classList.remove('hidden');
+      }
+
+      document.getElementById('form-note').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('note-id').value;
+        const title = document.getElementById('note-title').value.trim();
+        const tag = document.getElementById('note-tag').value;
+        const body = document.getElementById('note-body').value;
+        if (id) {
+          const ex = vaultData.notes.find(n => n.id === id);
+          if (ex) { ex.title = title; ex.tag = tag; ex.body = body; ex.updatedAt = Date.now(); }
+        } else {
+          vaultData.notes.unshift({ id: CryptoEngine.randomHex(8), title, tag, body, pinned: false, updatedAt: Date.now() });
+        }
+        await saveVaultData(); document.getElementById('modal-note').classList.add('hidden');
+        renderNotes(); showToast('Note saved offline', 'success');
+      });
+
+      /* --- TAB 2: SECRETS + PASSWORD GENERATOR --- */
+      function renderSecrets() {
+        const q = document.getElementById('secrets-search').value.trim().toLowerCase();
+        const list = document.getElementById('secrets-list');
+        const filtered = vaultData.secrets.filter(s => !q || s.title.toLowerCase().includes(q) || (s.user || '').toLowerCase().includes(q));
+        if (!filtered.length) {
+          list.innerHTML = `<div class="empty-state"><div>No saved passwords or secrets.</div><div class="text-xs mt-1">Tap + to store credentials offline.</div></div>`;
+          return;
+        }
+        list.innerHTML = filtered.map(s => `
+          <div class="glass-card item-card">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span style="font-size:18px;">${escapeHTML(s.category || '🔑')}</span>
+                <div class="item-title">${escapeHTML(s.title)}</div>
+              </div>
+              <div class="flex gap-1">
+                <button type="button" class="btn btn-ghost text-xs sec-edit-btn" data-id="${s.id}">Edit</button>
+                <button type="button" class="btn btn-ghost text-xs sec-del-btn" style="color:#dc2626;" data-id="${s.id}">Delete</button>
+              </div>
+            </div>
+            ${s.user ? `<div class="text-xs text-muted mt-1">User: <strong style="color:var(--text-primary);">${escapeHTML(s.user)}</strong></div>` : ''}
+            <div class="flex items-center justify-between gap-2 mt-2" style="background:rgba(15,23,42,0.05); padding:8px 12px; border-radius:14px; border:1px solid rgba(15,23,42,0.08);">
+              <span class="font-mono text-sm sec-masked-val" data-id="${s.id}" data-revealed="0">••••••••••••</span>
+              <div class="flex gap-1">
+                <button type="button" class="btn btn-ghost text-xs sec-reveal-btn" data-id="${s.id}">Show</button>
+                <button type="button" class="btn text-xs sec-copy-btn" style="min-height:32px; padding:4px 12px;" data-id="${s.id}">Copy</button>
+              </div>
+            </div>
+            ${s.notes ? `<div class="text-xs text-muted mt-2">${escapeHTML(s.notes)}</div>` : ''}
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('secrets-search').addEventListener('input', renderSecrets);
+      document.getElementById('secrets-list').addEventListener('click', async (e) => {
+        const id = e.target.dataset.id; if (!id) return;
+        const item = vaultData.secrets.find(s => s.id === id); if (!item) return;
+        if (e.target.classList.contains('sec-reveal-btn')) {
+          const span = document.querySelector(`.sec-masked-val[data-id="${id}"]`);
+          const rev = span.dataset.revealed === '1';
+          span.textContent = rev ? '••••••••••••' : item.pass;
+          span.dataset.revealed = rev ? '0' : '1';
+          e.target.textContent = rev ? 'Show' : 'Hide';
+        } else if (e.target.classList.contains('sec-copy-btn')) copyToClipboard(item.pass);
+        else if (e.target.classList.contains('sec-edit-btn')) openSecretModal(item);
+        else if (e.target.classList.contains('sec-del-btn')) {
+          if (await customConfirm('Delete Secret', `Remove "${item.title}" from your vault?`)) {
+            vaultData.secrets = vaultData.secrets.filter(s => s.id !== id);
+            await saveVaultData(); renderSecrets(); showToast('Secret deleted', 'success');
+          }
+        }
+      });
+
+      document.getElementById('btn-gen-pass').addEventListener('click', () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?';
+        const arr = new Uint8Array(16);
+        if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+        else for (let i = 0; i < 16; i++) arr[i] = Math.floor(Math.random() * 256);
+        const pwd = Array.from(arr, b => chars[b % chars.length]).join('');
+        const inp = document.getElementById('secret-pass');
+        inp.value = pwd; inp.type = 'text';
+        showToast('Strong password generated', 'success');
+      });
+
+      function openSecretModal(sec = null) {
+        document.getElementById('modal-secret-title').textContent = sec ? 'Edit Secret' : 'New Password / Secret';
+        document.getElementById('secret-id').value = sec ? sec.id : '';
+        document.getElementById('secret-category').value = sec ? (sec.category || '🔑') : '🔑';
+        document.getElementById('secret-title').value = sec ? sec.title : '';
+        document.getElementById('secret-user').value = sec ? (sec.user || '') : '';
+        const passInp = document.getElementById('secret-pass');
+        passInp.value = sec ? sec.pass : ''; passInp.type = 'password';
+        document.getElementById('secret-notes').value = sec ? (sec.notes || '') : '';
+        document.getElementById('modal-secret').classList.remove('hidden');
+      }
+
+      document.getElementById('form-secret').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('secret-id').value;
+        const category = document.getElementById('secret-category').value;
+        const title = document.getElementById('secret-title').value.trim();
+        const user = document.getElementById('secret-user').value.trim();
+        const pass = document.getElementById('secret-pass').value;
+        const notes = document.getElementById('secret-notes').value.trim();
+        if (id) {
+          const ex = vaultData.secrets.find(s => s.id === id);
+          if (ex) { ex.category = category; ex.title = title; ex.user = user; ex.pass = pass; ex.notes = notes; }
+        } else {
+          vaultData.secrets.unshift({ id: CryptoEngine.randomHex(8), category, title, user, pass, notes });
+        }
+        await saveVaultData(); document.getElementById('modal-secret').classList.add('hidden');
+        renderSecrets(); showToast('Secret saved offline', 'success');
+      });
+
+      /* --- TAB 3: MEDIA VAULT --- */
+      let activeMediaItem = null;
+      async function renderMedia() {
+        const items = await MediaDB.getAll();
+        const grid = document.getElementById('media-grid');
+        const empty = document.getElementById('media-empty');
+        document.getElementById('media-count-label').textContent = `${items.length} file(s) stored locally`;
+        if (!items.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+        grid.innerHTML = items.sort((a, b) => b.addedAt - a.addedAt).map(m => `
+          <div class="media-tile" data-media-id="${m.id}">
+            ${m.type.startsWith('image/')
+              ? `<img src="${m.dataUrl}" alt="${escapeHTML(m.name)}" />`
+              : `<div class="media-tile-doc"><strong>FILE</strong><div class="mt-1">${escapeHTML(m.name)}</div></div>`}
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('media-file-input').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []); if (!files.length) return;
+        for (const f of files) {
+          const dataUrl = await new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(f); });
+          await MediaDB.put({ id: CryptoEngine.randomHex(8), name: f.name, type: f.type || 'application/octet-stream', dataUrl, addedAt: Date.now() });
+        }
+        e.target.value = ''; renderMedia(); showToast(`Added ${files.length} file(s)`, 'success');
+      });
+
+      document.getElementById('media-grid').addEventListener('click', async (e) => {
+        const tile = e.target.closest('.media-tile'); if (!tile) return;
+        const items = await MediaDB.getAll();
+        activeMediaItem = items.find(i => i.id === tile.dataset.mediaId); if (!activeMediaItem) return;
+        document.getElementById('lightbox-name').textContent = activeMediaItem.name;
+        const content = document.getElementById('lightbox-content');
+        content.innerHTML = activeMediaItem.type.startsWith('image/')
+          ? `<img src="${activeMediaItem.dataUrl}" class="lightbox-img" alt="${escapeHTML(activeMediaItem.name)}" />`
+          : `<div class="glass-card text-sm">Offline File:<br><strong>${escapeHTML(activeMediaItem.name)}</strong></div>`;
+        document.getElementById('modal-lightbox').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-lightbox-export').addEventListener('click', () => {
+        if (!activeMediaItem) return;
+        const a = document.createElement('a'); a.href = activeMediaItem.dataUrl; a.download = activeMediaItem.name; a.click();
+      });
+
+      document.getElementById('btn-lightbox-delete').addEventListener('click', async () => {
+        if (!activeMediaItem) return;
+        if (await customConfirm('Delete Media', `Permanently delete "${activeMediaItem.name}"?`)) {
+          await MediaDB.remove(activeMediaItem.id);
+          document.getElementById('modal-lightbox').classList.add('hidden');
+          renderMedia(); showToast('Media deleted', 'success');
+        }
+      });
+
+      /* --- TAB 4: SECURITY, WALLPAPERS & BACKUP --- */
+      function renderSecurityTab() {
+        applyTheme(meta.settings.theme || 'pearl');
+        const defs = [
+          { key: 'pin', label: 'Gate 1: PIN Lock' },
+          { key: 'pattern', label: 'Gate 2: 3×3 Pattern' },
+          { key: 'pass', label: 'Gate 3: Master Passphrase' }
+        ];
+        document.getElementById('sec-layers-summary').innerHTML = defs.map(d => {
+          const en = meta.locks[d.key].enabled;
+          return `
+            <div class="flex items-center justify-between text-sm" style="padding:5px 0;">
+              <span>${d.label}</span>
+              <span class="badge ${en ? 'badge-emerald' : ''}">${en ? 'Active' : 'Off'}</span>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('sec-calc-toggle').checked = !!meta.settings.calcDisguise;
+        document.getElementById('sec-trail-toggle').checked = !!meta.settings.hideTrail;
+        document.getElementById('sec-autolock-select').value = String(meta.settings.autoLockMs);
+        document.getElementById('sec-tab-lock-toggle').checked = !!meta.settings.lockOnTabSwitch;
+
+        const logsEl = document.getElementById('access-logs-list');
+        logsEl.innerHTML = meta.security.logs.length
+          ? meta.security.logs.slice(0, 12).map(l => `<div style="padding:5px 0; border-bottom:1px solid rgba(15,23,42,0.07);">• Failed <strong>${escapeHTML(l.layer)}</strong> — ${new Date(l.time).toLocaleString()}</div>`).join('')
+          : 'No failed unlock attempts recorded.';
+      }
+
+      document.getElementById('btn-reconfig-locks').addEventListener('click', () => {
+        initSetupWizard(true);
+      });
+
+      document.getElementById('theme-switcher').addEventListener('click', (e) => {
+        const btn = e.target.closest('.theme-chip'); if (!btn) return;
+        meta.settings.theme = btn.dataset.themeVal;
+        saveMeta(); applyTheme(meta.settings.theme); vibrate(14);
+        showToast('Wallpaper updated', 'success');
+      });
+
+      document.getElementById('sec-calc-toggle').addEventListener('change', (e) => { meta.settings.calcDisguise = e.target.checked; saveMeta(); showToast(`Calculator Disguise ${e.target.checked ? 'enabled' : 'disabled'}`, 'success'); });
+      document.getElementById('sec-trail-toggle').addEventListener('change', (e) => { meta.settings.hideTrail = e.target.checked; saveMeta(); showToast(`Pattern trail ${e.target.checked ? 'hidden' : 'visible'}`, 'success'); });
+      document.getElementById('sec-autolock-select').addEventListener('change', (e) => { meta.settings.autoLockMs = Number(e.target.value); saveMeta(); resetInactivityTimer(); showToast('Auto-lock updated', 'success'); });
+      document.getElementById('sec-tab-lock-toggle').addEventListener('change', (e) => { meta.settings.lockOnTabSwitch = e.target.checked; saveMeta(); showToast('App-switch lock updated', 'success'); });
+      document.getElementById('btn-clear-logs').addEventListener('click', () => { meta.security.logs = []; saveMeta(); renderSecurityTab(); showToast('Access log cleared', 'success'); });
+
+      document.getElementById('btn-export-backup').addEventListener('click', () => {
+        const backup = { app: 'VaultLock', version: 2, exportedAt: new Date().toISOString(), meta: JSON.parse(localStorage.getItem(STORAGE_META_KEY) || 'null'), data: JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || 'null') };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+        const a = document.createElement('a'); a.href = url; a.download = `vaultlock-backup-${new Date().toISOString().slice(0, 10)}.vault.json`; a.click();
+        URL.revokeObjectURL(url); showToast('Encrypted backup exported', 'success');
+      });
+
+      document.getElementById('import-backup-input').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0]; if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (parsed.app !== 'VaultLock' || !parsed.meta) throw new Error();
+          if (await customConfirm('Restore Backup', 'Replace your current vault & locks with this backup?')) {
+            localStorage.setItem(STORAGE_META_KEY, JSON.stringify(parsed.meta));
+            if (parsed.data) localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(parsed.data));
+            meta = parsed.meta; applyTheme(meta.settings && meta.settings.theme);
+            showToast('Backup restored! Please unlock.', 'success'); lockVault();
+          }
+        } catch (_) { showToast('Invalid .vault.json file', 'error'); }
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-wipe-vault').addEventListener('click', async () => {
+        if (await customConfirm('Wipe Vault Completely', 'All notes, passwords, media, and locks will be permanently erased.')) {
+          localStorage.removeItem(STORAGE_META_KEY); localStorage.removeItem(STORAGE_DATA_KEY);
+          await MediaDB.clear(); meta = null; sessionKey = null; vaultData = { notes: [], secrets: [] };
+          showToast('Vault wiped clean', 'success'); initSetupWizard(false);
+        }
+      });
+
+      /* ------------------------------------------------------------------------
+         9. GLOBAL HELPERS, AUTO-LOCK & BOOT
+         ------------------------------------------------------------------------ */
+      function showView(id) {
+        ['view-setup', 'view-lock', 'view-vault'].forEach(v => document.getElementById(v).classList.toggle('hidden', v !== id));
+      }
+      function closeAllModals() { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden')); }
+      document.querySelectorAll('.close-modal').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.modal).classList.add('hidden')));
+      document.querySelectorAll('.toggle-vis').forEach(b => b.addEventListener('click', () => {
+        const inp = document.getElementById(b.dataset.target); inp.type = inp.type === 'password' ? 'text' : 'password';
+      }));
+
+      function resetInactivityTimer() {
+        clearTimeout(inactivityTimer);
+        if (!sessionKey || !meta || !meta.settings.autoLockMs) return;
+        inactivityTimer = setTimeout(() => { if (sessionKey) { showToast('Locked due to inactivity'); lockVault(); } }, meta.settings.autoLockMs);
+      }
+      ['click', 'touchstart', 'keydown'].forEach(evt => window.addEventListener(evt, resetInactivityTimer, { passive: true }));
+      document.addEventListener('visibilitychange', () => { if (document.hidden && sessionKey && meta && meta.settings.lockOnTabSwitch) lockVault(); });
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initSpecularGlints();
+        const saved = localStorage.getItem(STORAGE_META_KEY);
+        if (!saved) { applyTheme('pearl'); initSetupWizard(false); }
+        else {
+          try { meta = JSON.parse(saved); applyTheme(meta.settings && meta.settings.theme); lockVault(); }
+          catch (_) { applyTheme('pearl'); initSetupWizard(false); }
+        }
+      });
+    })();
+  </script>
+<script>
+    // Installable offline PWA support. Service workers require HTTPS (GitHub Pages provides it).
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA offline setup:", err));
+      });
+    }
+  </script>
+</body>
+</html>
